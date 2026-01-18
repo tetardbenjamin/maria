@@ -267,7 +267,71 @@ export default function SettingsScreen() {
         <Text style={styles.logoutText}>Se déconnecter</Text>
       </TouchableOpacity>
 
+      <TouchableOpacity 
+        style={styles.deleteButton} 
+        onPress={handleDeleteAccount}
+        activeOpacity={0.7}
+      >
+        <Ionicons name="trash" size={20} color="#EF4444" style={{ marginRight: 8 }} />
+        <Text style={styles.deleteButtonText}>Supprimer le compte</Text>
+      </TouchableOpacity>
+
       <Text style={styles.footer}>Tracka AI © 2025</Text>
+
+      {/* Delete Account Confirmation Modal */}
+      <Modal
+        visible={showDeleteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeleteModal(false)}
+      >
+        <View style={styles.deleteModalOverlay}>
+          <View style={styles.deleteModalContent}>
+            <View style={styles.deleteModalHeader}>
+              <Ionicons name="warning" size={48} color="#EF4444" />
+              <Text style={styles.deleteModalTitle}>Supprimer le compte</Text>
+            </View>
+
+            <Text style={styles.deleteModalText}>
+              Cette action est DÉFINITIVE et IRRÉVERSIBLE.{'\n\n'}
+              Pour confirmer, tapez le mot <Text style={styles.deleteModalBold}>oui</Text> ci-dessous :
+            </Text>
+
+            <TextInput
+              style={styles.deleteModalInput}
+              placeholder="Tapez 'oui' pour confirmer"
+              placeholderTextColor="#666"
+              value={deleteConfirmText}
+              onChangeText={setDeleteConfirmText}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+
+            <View style={styles.deleteModalButtons}>
+              <TouchableOpacity
+                style={styles.deleteModalCancelButton}
+                onPress={() => {
+                  setShowDeleteModal(false);
+                  setDeleteConfirmText('');
+                }}
+              >
+                <Text style={styles.deleteModalCancelText}>Annuler</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.deleteModalConfirmButton,
+                  deleteConfirmText.toLowerCase() !== 'oui' && styles.deleteModalConfirmButtonDisabled
+                ]}
+                onPress={confirmDeleteAccount}
+                disabled={deleteConfirmText.toLowerCase() !== 'oui'}
+              >
+                <Text style={styles.deleteModalConfirmText}>Supprimer définitivement</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Subscription Modal */}
       <SubscriptionModal
