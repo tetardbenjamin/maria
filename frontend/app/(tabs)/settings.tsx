@@ -257,6 +257,95 @@ export default function SettingsScreen() {
 
       <Text style={styles.footer}>Tracka AI © 2025</Text>
 
+      {/* Cancel Subscription Modal */}
+      <Modal
+        visible={showCancelSubscriptionModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCancelSubscriptionModal(false)}
+      >
+        <View style={styles.deleteModalOverlay}>
+          <View style={styles.deleteModalContent}>
+            <View style={styles.deleteModalHeader}>
+              <Ionicons name="warning" size={48} color="#EF4444" />
+              <Text style={styles.deleteModalTitle}>Résilier l'abonnement</Text>
+            </View>
+
+            <Text style={styles.deleteModalText}>
+              Êtes-vous sûr de vouloir résilier votre abonnement Premium ?{'\n\n'}
+              Vous perdrez tous les avantages :{'\n'}
+              • Score x2{'\n'}
+              • 30 habitudes max{'\n'}
+              • Badge exclusif 🗿
+            </Text>
+
+            <View style={styles.deleteModalButtons}>
+              <TouchableOpacity
+                style={styles.deleteModalCancelButton}
+                onPress={() => {
+                  console.log('Cancel subscription modal closed');
+                  setShowCancelSubscriptionModal(false);
+                }}
+              >
+                <Text style={styles.deleteModalCancelText}>Annuler</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.deleteModalConfirmButton}
+                onPress={confirmCancelSubscription}
+                disabled={isProcessing}
+              >
+                {isProcessing ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <Text style={styles.deleteModalConfirmText}>Résilier</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Logout Modal */}
+      <Modal
+        visible={showLogoutModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowLogoutModal(false)}
+      >
+        <View style={styles.deleteModalOverlay}>
+          <View style={styles.deleteModalContent}>
+            <View style={styles.deleteModalHeader}>
+              <Ionicons name="log-out" size={48} color="#EF4444" />
+              <Text style={styles.deleteModalTitle}>Déconnexion</Text>
+            </View>
+
+            <Text style={styles.deleteModalText}>
+              Êtes-vous sûr de vouloir vous déconnecter ?
+            </Text>
+
+            <View style={styles.deleteModalButtons}>
+              <TouchableOpacity
+                style={styles.deleteModalCancelButton}
+                onPress={() => {
+                  console.log('Logout modal closed');
+                  setShowLogoutModal(false);
+                }}
+              >
+                <Text style={styles.deleteModalCancelText}>Annuler</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.deleteModalConfirmButton}
+                onPress={confirmLogout}
+              >
+                <Text style={styles.deleteModalConfirmText}>Déconnecter</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Delete Account Confirmation Modal */}
       <Modal
         visible={showDeleteModal}
