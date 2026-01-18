@@ -82,6 +82,56 @@ export default function SettingsScreen() {
     );
   };
 
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      '⚠️ Supprimer le compte',
+      'Cette action est IRRÉVERSIBLE. Toutes vos données seront définitivement supprimées :\n\n• Votre compte\n• Toutes vos habitudes\n• Votre historique\n• Vos abonnements\n• Vos followers/following',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Continuer',
+          style: 'destructive',
+          onPress: () => {
+            setDeleteConfirmText('');
+            setShowDeleteModal(true);
+          }
+        }
+      ]
+    );
+  };
+
+  const confirmDeleteAccount = async () => {
+    if (deleteConfirmText.toLowerCase() !== 'oui') {
+      Alert.alert('Erreur', 'Vous devez taper "oui" pour confirmer la suppression');
+      return;
+    }
+
+    try {
+      console.log('Deleting account...');
+      await axios.delete(`${BACKEND_URL}/api/users/me`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      setShowDeleteModal(false);
+      Alert.alert(
+        'Compte supprimé',
+        'Votre compte a été supprimé définitivement.',
+        [
+          {
+            text: 'OK',
+            onPress: async () => {
+              await logout();
+              router.replace('/auth/login');
+            }
+          }
+        ]
+      );
+    } catch (error: any) {
+      console.error('Error deleting account:', error);
+      Alert.alert('Erreur', error.response?.data?.detail || 'Impossible de supprimer le compte');
+    }
+  };
+
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
