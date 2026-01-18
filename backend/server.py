@@ -436,6 +436,28 @@ async def get_subscription_status(current_user: User = Depends(require_auth)):
         "remaining_habits": max(0, max_habits - habits_count)
     }
 
+# ========== ACCOUNT DELETION ==========
+
+@api_router.delete("/users/me")
+async def delete_account(current_user: User = Depends(require_auth)):
+    """Delete user account and all associated data"""
+    try:
+        # Delete all user data
+        await db.users.delete_one({"user_id": current_user.user_id})
+        await db.habits.delete_many({"user_id": current_user.user_id})
+        await db.habit_completions.delete_many({"user_id": current_user.user_id})
+        await db.daily_scores.delete_many({"user_id": current_user.user_id})
+        await db.follows.delete_many({"$or": [
+            {"follower_id": current_user.user_id},
+            {"following_id": current_user.user_id}
+        ]})
+        await db.user_sessions.delete_many({"user_id": current_user.user_id})
+        
+        return {"message": "Compte supprimé avec succès"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la suppression: {str(e)}")
+
+
 @api_router.get("/followers")
 async def get_followers(current_user: User = Depends(require_auth)):
     """Get list of followers"""
