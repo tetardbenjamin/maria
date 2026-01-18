@@ -609,7 +609,7 @@ async def update_user_score(user_id: str, date: str):
 
 @api_router.get("/")
 async def root():
-    return {"message": "Habit Tracker API"}
+    return {"message": "Tracka AI API"}
 
 # Include the router in the main app
 app.include_router(api_router)

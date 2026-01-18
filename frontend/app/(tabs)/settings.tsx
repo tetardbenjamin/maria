@@ -99,7 +99,7 @@ export default function SettingsScreen() {
         <Text style={styles.logoutText}>Se déconnecter</Text>
       </TouchableOpacity>
 
-      <Text style={styles.footer}>Habit Tracker © 2025</Text>
+      <Text style={styles.footer}>Tracka AI © 2025</Text>
     </ScrollView>
   );
 }
