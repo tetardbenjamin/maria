@@ -102,6 +102,69 @@ export default function SettingsScreen() {
       </View>
 
       <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Abonnement</Text>
+        <View style={styles.card}>
+          <View style={styles.subscriptionInfo}>
+            <View style={styles.subscriptionHeader}>
+              <Ionicons 
+                name={user?.is_subscribed ? "diamond" : "diamond-outline"} 
+                size={24} 
+                color={user?.is_subscribed ? "#EF4444" : "#999"} 
+              />
+              <View style={styles.subscriptionDetails}>
+                <Text style={styles.subscriptionStatus}>
+                  {user?.is_subscribed ? 'Premium 🗿' : 'Gratuit'}
+                </Text>
+                <Text style={styles.subscriptionDescription}>
+                  {user?.is_subscribed 
+                    ? '30 habitudes • Score x2 • Badge exclusif' 
+                    : '10 habitudes maximum'}
+                </Text>
+              </View>
+            </View>
+            
+            {user?.is_subscribed ? (
+              <>
+                <View style={styles.divider} />
+                <View style={styles.premiumFeatures}>
+                  <View style={styles.featureRow}>
+                    <Ionicons name="checkmark-circle" size={18} color="#10B981" />
+                    <Text style={styles.featureText}>Score multiplié par 2</Text>
+                  </View>
+                  <View style={styles.featureRow}>
+                    <Ionicons name="checkmark-circle" size={18} color="#10B981" />
+                    <Text style={styles.featureText}>Jusqu'à 30 habitudes</Text>
+                  </View>
+                  <View style={styles.featureRow}>
+                    <Ionicons name="checkmark-circle" size={18} color="#10B981" />
+                    <Text style={styles.featureText}>Badge exclusif 🗿</Text>
+                  </View>
+                </View>
+              </>
+            ) : null}
+          </View>
+        </View>
+
+        {user?.is_subscribed ? (
+          <TouchableOpacity 
+            style={styles.cancelButton} 
+            onPress={handleCancelSubscription}
+          >
+            <Ionicons name="close-circle" size={20} color="#EF4444" style={{ marginRight: 8 }} />
+            <Text style={styles.cancelButtonText}>Résilier l'abonnement</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity 
+            style={styles.subscribeButton} 
+            onPress={() => setShowSubscription(true)}
+          >
+            <Ionicons name="diamond" size={20} color="#fff" style={{ marginRight: 8 }} />
+            <Text style={styles.subscribeButtonText}>Passer Premium - 12€/mois</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <View style={styles.section}>
         <Text style={styles.sectionTitle}>À propos</Text>
         <View style={styles.card}>
           <View style={styles.menuItem}>
