@@ -26,23 +26,29 @@ export default function SettingsScreen() {
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   const handleCancelSubscription = () => {
+    console.log('handleCancelSubscription called');
     Alert.alert(
       'Résilier l\'abonnement',
       'Êtes-vous sûr de vouloir résilier votre abonnement Premium ? Vous perdrez tous les avantages : Score x2, 30 habitudes max et badge 🗿',
       [
-        { text: 'Annuler', style: 'cancel' },
+        { 
+          text: 'Annuler', 
+          style: 'cancel',
+          onPress: () => console.log('Cancel pressed')
+        },
         {
           text: 'Résilier',
           style: 'destructive',
           onPress: async () => {
+            console.log('Resilier pressed, starting cancellation...');
             try {
-              console.log('Cancelling subscription...');
+              console.log('Calling API to cancel subscription...');
               const response = await axios.post(
                 `${BACKEND_URL}/api/subscription/cancel`,
                 {},
                 { headers: { Authorization: `Bearer ${token}` } }
               );
-              console.log('Subscription cancelled:', response.data);
+              console.log('Subscription cancelled successfully:', response.data);
               
               // Mettre à jour l'utilisateur avec les nouvelles données
               updateUser(response.data.user);
@@ -50,10 +56,11 @@ export default function SettingsScreen() {
               Alert.alert(
                 'Succès', 
                 'Abonnement résilié avec succès. Vous êtes maintenant en mode gratuit (10 habitudes max).',
-                [{ text: 'OK' }]
+                [{ text: 'OK', onPress: () => console.log('OK pressed') }]
               );
             } catch (error: any) {
               console.error('Error cancelling subscription:', error);
+              console.error('Error details:', error.response?.data);
               Alert.alert('Erreur', error.response?.data?.detail || 'Impossible de résilier l\'abonnement');
             }
           }
@@ -83,15 +90,21 @@ export default function SettingsScreen() {
   };
 
   const handleDeleteAccount = () => {
+    console.log('handleDeleteAccount called');
     Alert.alert(
       '⚠️ Supprimer le compte',
       'Cette action est IRRÉVERSIBLE. Toutes vos données seront définitivement supprimées :\n\n• Votre compte\n• Toutes vos habitudes\n• Votre historique\n• Vos abonnements\n• Vos followers/following',
       [
-        { text: 'Annuler', style: 'cancel' },
+        { 
+          text: 'Annuler', 
+          style: 'cancel',
+          onPress: () => console.log('Delete cancelled')
+        },
         {
           text: 'Continuer',
           style: 'destructive',
           onPress: () => {
+            console.log('Opening delete modal...');
             setDeleteConfirmText('');
             setShowDeleteModal(true);
           }
