@@ -613,4 +613,62 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginLeft: 8,
   },
+  deleteHabitModalContent: {
+    backgroundColor: '#1a1a1a',
+    borderRadius: 16,
+    padding: 24,
+    width: '100%',
+    maxWidth: 400,
+    borderWidth: 1,
+    borderColor: '#EF4444',
+  },
+  deleteHabitModalHeader: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  deleteHabitModalTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginTop: 16,
+  },
+  deleteHabitModalText: {
+    fontSize: 16,
+    color: '#999',
+    marginBottom: 24,
+    textAlign: 'center',
+    lineHeight: 24,
+  },
+  deleteHabitModalBold: {
+    color: '#EF4444',
+    fontWeight: 'bold',
+  },
+  deleteHabitModalButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  deleteHabitModalCancelButton: {
+    flex: 1,
+    backgroundColor: '#333',
+    padding: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  deleteHabitModalCancelText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  deleteHabitModalConfirmButton: {
+    flex: 1,
+    backgroundColor: '#EF4444',
+    padding: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  deleteHabitModalConfirmText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
 });
