@@ -518,4 +518,35 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#fff',
   },
+  limitText: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 4,
+  },
+  addButtonDisabled: {
+    opacity: 0.5,
+  },
+  warningCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1a1a1a',
+    marginHorizontal: 24,
+    marginBottom: 16,
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#EF4444',
+  },
+  warningText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#fff',
+    marginLeft: 12,
+  },
+  warningLink: {
+    fontSize: 13,
+    color: '#EF4444',
+    fontWeight: '600',
+    marginLeft: 8,
+  },
 });
