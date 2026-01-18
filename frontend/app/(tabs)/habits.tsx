@@ -320,6 +320,20 @@ export default function HabitsScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Subscription Modal */}
+      <SubscriptionModal
+        visible={showSubscription}
+        onClose={() => setShowSubscription(false)}
+        onSuccess={async () => {
+          const response = await axios.get(`${BACKEND_URL}/api/auth/me`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          updateUser(response.data);
+          loadHabits();
+        }}
+        token={token!}
+      />
     </View>
   );
 }
