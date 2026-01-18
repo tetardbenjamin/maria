@@ -6,6 +6,8 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  TextInput,
+  Modal,
 } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,6 +22,8 @@ export default function SettingsScreen() {
   const { user, token, logout, updateUser } = useAuth();
   const router = useRouter();
   const [showSubscription, setShowSubscription] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   const handleCancelSubscription = () => {
     Alert.alert(
