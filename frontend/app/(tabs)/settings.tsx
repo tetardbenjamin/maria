@@ -196,6 +196,19 @@ export default function SettingsScreen() {
       </TouchableOpacity>
 
       <Text style={styles.footer}>Tracka AI © 2025</Text>
+
+      {/* Subscription Modal */}
+      <SubscriptionModal
+        visible={showSubscription}
+        onClose={() => setShowSubscription(false)}
+        onSuccess={async () => {
+          const response = await axios.get(`${BACKEND_URL}/api/auth/me`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          updateUser(response.data);
+        }}
+        token={token!}
+      />
     </ScrollView>
   );
 }
