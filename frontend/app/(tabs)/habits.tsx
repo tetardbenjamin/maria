@@ -191,11 +191,31 @@ export default function HabitsScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Mes Habitudes</Text>
-        <TouchableOpacity style={styles.addButton} onPress={openCreateModal}>
+        <View>
+          <Text style={styles.title}>Mes Habitudes</Text>
+          <Text style={styles.limitText}>
+            {habits.length}/{maxHabits} habitudes {!user?.is_subscribed && '(max gratuit: 10)'}
+          </Text>
+        </View>
+        <TouchableOpacity 
+          style={[styles.addButton, habits.length >= maxHabits && styles.addButtonDisabled]} 
+          onPress={openCreateModal}
+        >
           <Ionicons name="add" size={24} color="#fff" />
         </TouchableOpacity>
       </View>
+
+      {!user?.is_subscribed && habits.length >= 8 && (
+        <View style={styles.warningCard}>
+          <Ionicons name="warning" size={20} color="#EF4444" />
+          <Text style={styles.warningText}>
+            Limite proche ! Passez Premium pour avoir jusqu'à 30 habitudes 🗿
+          </Text>
+          <TouchableOpacity onPress={() => setShowSubscription(true)}>
+            <Text style={styles.warningLink}>Voir Premium</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <View style={styles.progressCard}>
         <Text style={styles.progressTitle}>Progression du jour</Text>
