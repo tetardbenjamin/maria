@@ -98,6 +98,17 @@ export default function HabitsScreen() {
   };
 
   const openCreateModal = () => {
+    // Vérifier la limite d'habitudes
+    if (habits.length >= maxHabits) {
+      if (!user?.is_subscribed) {
+        // Afficher la modal d'abonnement
+        setShowSubscription(true);
+      } else {
+        Alert.alert('Limite atteinte', `Vous avez atteint la limite de ${maxHabits} habitudes.`);
+      }
+      return;
+    }
+    
     setEditingHabit(null);
     setHabitName('');
     setModalVisible(true);
