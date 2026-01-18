@@ -436,15 +436,6 @@ async def get_subscription_status(current_user: User = Depends(require_auth)):
         "remaining_habits": max(0, max_habits - habits_count)
     }
 
-        "follower_id": current_user.user_id,
-        "following_id": user_id
-    })
-    
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Not following")
-    
-    return {"message": "Unfollowed successfully"}
-
 @api_router.get("/followers")
 async def get_followers(current_user: User = Depends(require_auth)):
     """Get list of followers"""
