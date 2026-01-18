@@ -60,7 +60,7 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Habit Tracker</Text>
+          <Text style={styles.title}>Tracka AI</Text>
           <Text style={styles.subtitle}>Transforme tes objectifs en habitudes 🔥</Text>
         </View>
 
