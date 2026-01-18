@@ -70,10 +70,13 @@ export default function StatisticsScreen() {
   };
 
   const getBarColor = (percentage: number) => {
-    if (percentage === 100) return '#10B981'; // Vert
-    if (percentage >= 80) return '#EF4444'; // Rouge
-    if (percentage >= 50) return '#F59E0B'; // Orange
-    return '#6B7280'; // Gris
+    if (percentage === 100) return '#10B981'; // Vert émeraude
+    if (percentage >= 90) return '#FF6B6B'; // Rouge corail vif
+    if (percentage >= 80) return '#EF4444'; // Rouge principal
+    if (percentage >= 70) return '#F97316'; // Orange vif
+    if (percentage >= 50) return '#FBBF24'; // Jaune doré
+    if (percentage >= 30) return '#94A3B8'; // Gris bleuté
+    return '#64748B'; // Gris foncé
   };
 
   if (loading) {
@@ -161,16 +164,28 @@ export default function StatisticsScreen() {
             <Text style={styles.legendText}>100%</Text>
           </View>
           <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: '#FF6B6B' }]} />
+            <Text style={styles.legendText}>90-99%</Text>
+          </View>
+          <View style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: '#EF4444' }]} />
-            <Text style={styles.legendText}>80-99%</Text>
+            <Text style={styles.legendText}>80-89%</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#F59E0B' }]} />
-            <Text style={styles.legendText}>50-79%</Text>
+            <View style={[styles.legendDot, { backgroundColor: '#F97316' }]} />
+            <Text style={styles.legendText}>70-79%</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#6B7280' }]} />
-            <Text style={styles.legendText}>0-49%</Text>
+            <View style={[styles.legendDot, { backgroundColor: '#FBBF24' }]} />
+            <Text style={styles.legendText}>50-69%</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: '#94A3B8' }]} />
+            <Text style={styles.legendText}>30-49%</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: '#64748B' }]} />
+            <Text style={styles.legendText}>0-29%</Text>
           </View>
         </View>
       </View>
@@ -281,7 +296,7 @@ const styles = StyleSheet.create({
   summaryValue: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#FF6B6B',
     marginTop: 8,
   },
   summaryLabel: {
@@ -320,10 +335,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   percentageText: {
-    fontSize: 10,
-    color: '#999',
+    fontSize: 11,
+    color: '#FF6B6B',
     marginBottom: 4,
     height: 14,
+    fontWeight: '600',
   },
   barWrapper: {
     height: 120,
@@ -332,7 +348,9 @@ const styles = StyleSheet.create({
   },
   bar: {
     width: 32,
-    borderRadius: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   dayText: {
     fontSize: 12,
@@ -344,20 +362,25 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     marginTop: 16,
-    gap: 12,
+    gap: 8,
+    paddingHorizontal: 8,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 4,
   },
   legendDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     marginRight: 6,
+    borderWidth: 1,
+    borderColor: '#333',
   },
   legendText: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#999',
   },
   detailsCard: {

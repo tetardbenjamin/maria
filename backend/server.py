@@ -682,6 +682,97 @@ async def get_week_stats(current_user: User = Depends(require_auth)):
     return {
         "total_habits": total_habits,
         "daily_stats": daily_stats,
+
+
+@api_router.get("/stats/month")
+async def get_month_stats(current_user: User = Depends(require_auth)):
+    """Get monthly stats for the last 30 days - PREMIUM ONLY"""
+    # Check if user is subscribed
+    if not current_user.is_subscribed:
+        raise HTTPException(
+            status_code=403, 
+            detail="Cette fonctionnalité est réservée aux utilisateurs Premium. Abonne-toi pour débloquer les statistiques mensuelles !"
+        )
+    
+    from datetime import timedelta
+    
+    # Get all habits
+    habits = await db.habits.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(1000)
+    total_habits = len(habits)
+    
+    if total_habits == 0:
+        return {
+            "total_habits": 0,
+            "daily_stats": [],
+            "month_average": 0,
+            "perfect_days": 0,
+            "best_week": 0,
+            "current_streak": 0
+        }
+    
+    # Get stats for last 30 days
+    daily_stats = []
+    perfect_days = 0
+    total_percentage = 0
+    current_streak = 0
+    best_streak = 0
+    temp_streak = 0
+    
+    for i in range(29, -1, -1):  # From 29 days ago to today
+        date = (datetime.now(timezone.utc) - timedelta(days=i)).strftime("%Y-%m-%d")
+        
+        # Get completions for this date
+        completions = await db.habit_completions.find({
+            "user_id": current_user.user_id,
+            "date": date,
+            "completed": True
+        }, {"_id": 0}).to_list(1000)
+        
+        completed_count = len(completions)
+        percentage = (completed_count / total_habits) * 100 if total_habits > 0 else 0
+        
+        if percentage == 100:
+            perfect_days += 1
+            temp_streak += 1
+            if i == 0:  # Today
+                current_streak = temp_streak
+        else:
+            if temp_streak > best_streak:
+                best_streak = temp_streak
+            temp_streak = 0
+        
+        total_percentage += percentage
+        
+        daily_stats.append({
+            "date": date,
+            "completed": completed_count,
+            "total": total_habits,
+            "percentage": round(percentage, 1)
+        })
+    
+    # Final check for best streak
+    if temp_streak > best_streak:
+        best_streak = temp_streak
+    
+    month_average = total_percentage / 30 if len(daily_stats) > 0 else 0
+    
+    # Calculate best week (7 consecutive days)
+    best_week_avg = 0
+    for i in range(len(daily_stats) - 6):
+        week_avg = sum(day["percentage"] for day in daily_stats[i:i+7]) / 7
+        if week_avg > best_week_avg:
+            best_week_avg = week_avg
+    
+    return {
+        "total_habits": total_habits,
+        "daily_stats": daily_stats,
+        "month_average": round(month_average, 1),
+        "perfect_days": perfect_days,
+        "best_week": round(best_week_avg, 1),
+        "best_streak": best_streak,
+        "current_streak": current_streak
+    }
+
         "week_average": round(week_average, 1),
         "perfect_days": perfect_days
     }
