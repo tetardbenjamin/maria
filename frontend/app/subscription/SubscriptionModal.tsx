@@ -116,8 +116,7 @@ export default function SubscriptionModal({ visible, onClose, onSuccess, token }
           </TouchableOpacity>
 
           <Text style={styles.disclaimer}>
-            Abonnement mensuel renouvelé automatiquement. {'
-'}
+            Abonnement mensuel renouvelé automatiquement.{'\n'}
             Résiliable à tout moment.
           </Text>
         </View>
