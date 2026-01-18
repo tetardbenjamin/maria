@@ -390,6 +390,14 @@ async def follow_user(user_id: str, current_user: User = Depends(require_auth)):
 async def unfollow_user(user_id: str, current_user: User = Depends(require_auth)):
     """Unfollow a user"""
     result = await db.follows.delete_one({
+        "follower_id": current_user.user_id,
+        "following_id": user_id
+    })
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Not following")
+    
+    return {"message": "Unfollowed successfully"}
 
 # ========== SUBSCRIPTION ENDPOINTS ==========
 
