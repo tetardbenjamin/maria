@@ -356,6 +356,19 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Subscription Modal */}
+      <SubscriptionModal
+        visible={showSubscription}
+        onClose={() => setShowSubscription(false)}
+        onSuccess={async () => {
+          const response = await axios.get(`${BACKEND_URL}/api/auth/me`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          updateUser(response.data);
+        }}
+        token={token!}
+      />
     </ScrollView>
   );
 }
