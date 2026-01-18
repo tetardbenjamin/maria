@@ -41,6 +41,7 @@ class User(BaseModel):
     profile_image: Optional[str] = None  # base64
     score: int = 0
     google_id: Optional[str] = None
+    is_subscribed: bool = False
     created_at: datetime
 
 class UserRegister(BaseModel):
@@ -92,6 +93,7 @@ class PublicProfile(BaseModel):
     bio: Optional[str] = None
     profile_image: Optional[str] = None
     score: int
+    is_subscribed: bool = False
     is_following: bool = False
     followers_count: int = 0
     following_count: int = 0
@@ -175,6 +177,7 @@ async def register(user_data: UserRegister):
         "profile_image": None,
         "score": 0,
         "google_id": None,
+        "is_subscribed": False,
         "created_at": datetime.now(timezone.utc)
     }
     
@@ -240,6 +243,7 @@ async def get_session_data(x_session_id: str = Header(...)):
                 "profile_image": user_data.get("picture"),
                 "score": 0,
                 "google_id": user_data["id"],
+                "is_subscribed": False,
                 "created_at": datetime.now(timezone.utc)
             }
             await db.users.insert_one(new_user)
@@ -320,6 +324,7 @@ async def search_users(q: str, current_user: User = Depends(require_auth)):
             "bio": user_doc.get("bio"),
             "profile_image": user_doc.get("profile_image"),
             "score": user_doc["score"],
+            "is_subscribed": user_doc.get("is_subscribed", False),
             "is_following": is_following,
             "followers_count": followers_count,
             "following_count": following_count
@@ -348,6 +353,7 @@ async def get_user_profile(user_id: str, current_user: User = Depends(require_au
         bio=user_doc.get("bio"),
         profile_image=user_doc.get("profile_image"),
         score=user_doc["score"],
+        is_subscribed=user_doc.get("is_subscribed", False),
         is_following=is_following,
         followers_count=followers_count,
         following_count=following_count
@@ -384,6 +390,44 @@ async def follow_user(user_id: str, current_user: User = Depends(require_auth)):
 async def unfollow_user(user_id: str, current_user: User = Depends(require_auth)):
     """Unfollow a user"""
     result = await db.follows.delete_one({
+
+# ========== SUBSCRIPTION ENDPOINTS ==========
+
+@api_router.post("/subscription/activate")
+async def activate_subscription(current_user: User = Depends(require_auth)):
+    """Activate subscription (simulation for MVP - in production, integrate with Stripe)"""
+    await db.users.update_one(
+        {"user_id": current_user.user_id},
+        {"$set": {"is_subscribed": True}}
+    )
+    
+    updated_user = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0})
+    return {"message": "Abonnement activé avec succès!", "user": User(**updated_user)}
+
+@api_router.post("/subscription/cancel")
+async def cancel_subscription(current_user: User = Depends(require_auth)):
+    """Cancel subscription"""
+    await db.users.update_one(
+        {"user_id": current_user.user_id},
+        {"$set": {"is_subscribed": False}}
+    )
+    
+    updated_user = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0})
+    return {"message": "Abonnement annulé", "user": User(**updated_user)}
+
+@api_router.get("/subscription/status")
+async def get_subscription_status(current_user: User = Depends(require_auth)):
+    """Get subscription status and limits"""
+    habits_count = await db.habits.count_documents({"user_id": current_user.user_id})
+    max_habits = 30 if current_user.is_subscribed else 10
+    
+    return {
+        "is_subscribed": current_user.is_subscribed,
+        "habits_count": habits_count,
+        "max_habits": max_habits,
+        "remaining_habits": max(0, max_habits - habits_count)
+    }
+
         "follower_id": current_user.user_id,
         "following_id": user_id
     })
@@ -422,6 +466,16 @@ async def get_following(current_user: User = Depends(require_auth)):
 @api_router.post("/habits")
 async def create_habit(habit_data: HabitCreate, current_user: User = Depends(require_auth)):
     """Create a new habit"""
+    # Check habit limit based on subscription
+    existing_habits = await db.habits.count_documents({"user_id": current_user.user_id})
+    max_habits = 30 if current_user.is_subscribed else 10
+    
+    if existing_habits >= max_habits:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Limite d'habitudes atteinte ({max_habits}). {'Abonne-toi pour avoir 30 habitudes !' if not current_user.is_subscribed else ''}"
+        )
+    
     habit_id = f"habit_{uuid.uuid4().hex[:12]}"
     habit = {
         "habit_id": habit_id,
