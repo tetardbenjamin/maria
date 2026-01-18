@@ -59,6 +59,7 @@ export default function SettingsScreen() {
   };
 
   const handleLogout = () => {
+    console.log('Logout button pressed');
     Alert.alert(
       'Déconnexion',
       'Êtes-vous sûr de vouloir vous déconnecter ?',
@@ -68,6 +69,7 @@ export default function SettingsScreen() {
           text: 'Déconnecter',
           style: 'destructive',
           onPress: async () => {
+            console.log('Logging out...');
             await logout();
             router.replace('/auth/login');
           }
