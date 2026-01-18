@@ -161,6 +161,7 @@ export default function SettingsScreen() {
           <TouchableOpacity 
             style={styles.cancelButton} 
             onPress={handleCancelSubscription}
+            activeOpacity={0.7}
           >
             <Ionicons name="close-circle" size={20} color="#EF4444" style={{ marginRight: 8 }} />
             <Text style={styles.cancelButtonText}>Résilier l'abonnement</Text>
@@ -169,6 +170,7 @@ export default function SettingsScreen() {
           <TouchableOpacity 
             style={styles.subscribeButton} 
             onPress={() => setShowSubscription(true)}
+            activeOpacity={0.7}
           >
             <Ionicons name="diamond" size={20} color="#fff" style={{ marginRight: 8 }} />
             <Text style={styles.subscribeButtonText}>Passer Premium - 12€/mois</Text>
@@ -202,7 +204,11 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+      <TouchableOpacity 
+        style={styles.logoutButton} 
+        onPress={handleLogout}
+        activeOpacity={0.7}
+      >
         <Ionicons name="log-out" size={20} color="#fff" style={{ marginRight: 8 }} />
         <Text style={styles.logoutText}>Se déconnecter</Text>
       </TouchableOpacity>
@@ -306,6 +312,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EF4444',
     marginHorizontal: 24,
     marginTop: 8,
+    marginBottom: 16,
     padding: 16,
     borderRadius: 12,
     flexDirection: 'row',
