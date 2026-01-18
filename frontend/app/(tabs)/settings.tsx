@@ -24,7 +24,7 @@ export default function SettingsScreen() {
   const handleCancelSubscription = () => {
     Alert.alert(
       'Résilier l\'abonnement',
-      'Êtes-vous sûr de vouloir résilier votre abonnement Premium ? Vous perdrez tous les avantages.',
+      'Êtes-vous sûr de vouloir résilier votre abonnement Premium ? Vous perdrez tous les avantages : Score x2, 30 habitudes max et badge 🗿',
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -32,15 +32,25 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
+              console.log('Cancelling subscription...');
               const response = await axios.post(
                 `${BACKEND_URL}/api/subscription/cancel`,
                 {},
                 { headers: { Authorization: `Bearer ${token}` } }
               );
+              console.log('Subscription cancelled:', response.data);
+              
+              // Mettre à jour l'utilisateur avec les nouvelles données
               updateUser(response.data.user);
-              Alert.alert('Succès', 'Abonnement résilié avec succès');
-            } catch (error) {
-              Alert.alert('Erreur', 'Impossible de résilier l\'abonnement');
+              
+              Alert.alert(
+                'Succès', 
+                'Abonnement résilié avec succès. Vous êtes maintenant en mode gratuit (10 habitudes max).',
+                [{ text: 'OK' }]
+              );
+            } catch (error: any) {
+              console.error('Error cancelling subscription:', error);
+              Alert.alert('Erreur', error.response?.data?.detail || 'Impossible de résilier l\'abonnement');
             }
           }
         }
