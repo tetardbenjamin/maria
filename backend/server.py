@@ -629,6 +629,64 @@ async def get_today_stats(current_user: User = Depends(require_auth)):
         "percentage": round(percentage, 1)
     }
 
+
+@api_router.get("/stats/week")
+async def get_week_stats(current_user: User = Depends(require_auth)):
+    """Get weekly stats for the last 7 days"""
+    from datetime import timedelta
+    
+    # Get all habits
+    habits = await db.habits.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(1000)
+    total_habits = len(habits)
+    
+    if total_habits == 0:
+        return {
+            "total_habits": 0,
+            "daily_stats": [],
+            "week_average": 0,
+            "perfect_days": 0
+        }
+    
+    # Get stats for last 7 days
+    daily_stats = []
+    perfect_days = 0
+    total_percentage = 0
+    
+    for i in range(6, -1, -1):  # From 6 days ago to today
+        date = (datetime.now(timezone.utc) - timedelta(days=i)).strftime("%Y-%m-%d")
+        
+        # Get completions for this date
+        completions = await db.habit_completions.find({
+            "user_id": current_user.user_id,
+            "date": date,
+            "completed": True
+        }, {"_id": 0}).to_list(1000)
+        
+        completed_count = len(completions)
+        percentage = (completed_count / total_habits) * 100 if total_habits > 0 else 0
+        
+        if percentage == 100:
+            perfect_days += 1
+        
+        total_percentage += percentage
+        
+        daily_stats.append({
+            "date": date,
+            "completed": completed_count,
+            "total": total_habits,
+            "percentage": round(percentage, 1)
+        })
+    
+    week_average = total_percentage / 7 if len(daily_stats) > 0 else 0
+    
+    return {
+        "total_habits": total_habits,
+        "daily_stats": daily_stats,
+        "week_average": round(week_average, 1),
+        "perfect_days": perfect_days
+    }
+
+
 async def update_user_score(user_id: str, date: str):
     """Update user score based on habit completions. +1 point if ALL habits completed for the day"""
     # Get all habits for user
