@@ -39,6 +39,8 @@ export default function HabitsScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [showSubscription, setShowSubscription] = useState(false);
   const [currentDate, setCurrentDate] = useState(new Date().toISOString().split('T')[0]);
+  const [showDeleteHabitModal, setShowDeleteHabitModal] = useState(false);
+  const [habitToDelete, setHabitToDelete] = useState<Habit | null>(null);
   
   const today = currentDate;
   const maxHabits = user?.is_subscribed ? 30 : 10;
@@ -173,27 +175,27 @@ export default function HabitsScreen() {
   };
 
   const deleteHabit = (habit: Habit) => {
-    Alert.alert(
-      'Supprimer l\'habitude',
-      `Êtes-vous sûr de vouloir supprimer "${habit.name}" ?`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Supprimer',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await axios.delete(`${BACKEND_URL}/api/habits/${habit.habit_id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-              });
-              loadHabits();
-            } catch (error) {
-              Alert.alert('Erreur', 'Impossible de supprimer l\'habitude');
-            }
-          }
-        }
-      ]
-    );
+    console.log('deleteHabit called for:', habit.name);
+    setHabitToDelete(habit);
+    setShowDeleteHabitModal(true);
+  };
+
+  const confirmDeleteHabit = async () => {
+    if (!habitToDelete) return;
+    
+    console.log('Confirming delete for:', habitToDelete.name);
+    try {
+      await axios.delete(`${BACKEND_URL}/api/habits/${habitToDelete.habit_id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      console.log('Habit deleted successfully');
+      setShowDeleteHabitModal(false);
+      setHabitToDelete(null);
+      loadHabits();
+    } catch (error) {
+      console.error('Error deleting habit:', error);
+      Alert.alert('Erreur', 'Impossible de supprimer l\'habitude');
+    }
   };
 
   const completedCount = habits.filter(h => h.completed).length;
