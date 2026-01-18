@@ -342,6 +342,49 @@ export default function HabitsScreen() {
         </View>
       </Modal>
 
+      {/* Delete Habit Confirmation Modal */}
+      <Modal
+        visible={showDeleteHabitModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeleteHabitModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.deleteHabitModalContent}>
+            <View style={styles.deleteHabitModalHeader}>
+              <Ionicons name="trash" size={48} color="#EF4444" />
+              <Text style={styles.deleteHabitModalTitle}>Supprimer l'habitude</Text>
+            </View>
+
+            <Text style={styles.deleteHabitModalText}>
+              Êtes-vous sûr de vouloir supprimer{'\n'}
+              <Text style={styles.deleteHabitModalBold}>"{habitToDelete?.name}"</Text> ?{'\n\n'}
+              Cette action est définitive.
+            </Text>
+
+            <View style={styles.deleteHabitModalButtons}>
+              <TouchableOpacity
+                style={styles.deleteHabitModalCancelButton}
+                onPress={() => {
+                  console.log('Cancel delete habit');
+                  setShowDeleteHabitModal(false);
+                  setHabitToDelete(null);
+                }}
+              >
+                <Text style={styles.deleteHabitModalCancelText}>Annuler</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.deleteHabitModalConfirmButton}
+                onPress={confirmDeleteHabit}
+              >
+                <Text style={styles.deleteHabitModalConfirmText}>Supprimer</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Subscription Modal */}
       <SubscriptionModal
         visible={showSubscription}
