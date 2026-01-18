@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -10,10 +10,43 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import Constants from 'expo-constants';
+import axios from 'axios';
+import SubscriptionModal from '../subscription/SubscriptionModal';
+
+const BACKEND_URL = Constants.expoConfig?.extra?.EXPO_PUBLIC_BACKEND_URL || process.env.EXPO_PUBLIC_BACKEND_URL;
 
 export default function SettingsScreen() {
-  const { user, logout } = useAuth();
+  const { user, token, logout, updateUser } = useAuth();
   const router = useRouter();
+  const [showSubscription, setShowSubscription] = useState(false);
+
+  const handleCancelSubscription = () => {
+    Alert.alert(
+      'Résilier l\'abonnement',
+      'Êtes-vous sûr de vouloir résilier votre abonnement Premium ? Vous perdrez tous les avantages.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Résilier',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const response = await axios.post(
+                `${BACKEND_URL}/api/subscription/cancel`,
+                {},
+                { headers: { Authorization: `Bearer ${token}` } }
+              );
+              updateUser(response.data.user);
+              Alert.alert('Succès', 'Abonnement résilié avec succès');
+            } catch (error) {
+              Alert.alert('Erreur', 'Impossible de résilier l\'abonnement');
+            }
+          }
+        }
+      ]
+    );
+  };
 
   const handleLogout = () => {
     Alert.alert(
