@@ -132,11 +132,33 @@ export default function ProfileScreen() {
           )}
         </TouchableOpacity>
 
+        <Text style={styles.userName}>
+          {user?.name} {user?.is_subscribed && '🗿'}
+        </Text>
+
         <View style={styles.scoreContainer}>
           <Ionicons name="flame" size={32} color="#EF4444" />
-          <Text style={styles.scoreValue}>{user?.score || 0}</Text>
+          <Text style={styles.scoreValue}>
+            {(user?.score || 0) * (user?.is_subscribed ? 2 : 1)}
+          </Text>
           <Text style={styles.scoreLabel}>Points</Text>
         </View>
+
+        {!user?.is_subscribed && (
+          <TouchableOpacity
+            style={styles.premiumButton}
+            onPress={() => setShowSubscription(true)}
+          >
+            <Ionicons name="diamond" size={20} color="#fff" style={{ marginRight: 8 }} />
+            <Text style={styles.premiumButtonText}>Passer Premium 🗿</Text>
+          </TouchableOpacity>
+        )}
+
+        {user?.is_subscribed && (
+          <View style={styles.premiumBadge}>
+            <Text style={styles.premiumBadgeText}>Premium 🗿</Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.statsRow}>
