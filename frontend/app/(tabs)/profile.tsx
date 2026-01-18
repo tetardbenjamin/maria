@@ -641,4 +641,33 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     padding: 32,
   },
+  premiumButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#EF4444',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 24,
+    marginTop: 16,
+  },
+  premiumButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  premiumBadge: {
+    backgroundColor: '#1a1a1a',
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#EF4444',
+    marginTop: 16,
+  },
+  premiumBadgeText: {
+    color: '#EF4444',
+    fontSize: 14,
+    fontWeight: '600',
+  },
 });
