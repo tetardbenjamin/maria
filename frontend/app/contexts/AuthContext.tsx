@@ -15,6 +15,7 @@ interface User {
   bio?: string;
   profile_image?: string;
   score: number;
+  is_subscribed?: boolean;
 }
 
 interface AuthContextType {
