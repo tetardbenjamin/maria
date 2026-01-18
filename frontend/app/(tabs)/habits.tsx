@@ -44,7 +44,19 @@ export default function HabitsScreen() {
 
   useEffect(() => {
     loadHabits();
-  }, []);
+    
+    // Vérifier le changement de jour toutes les minutes
+    const checkDayChange = setInterval(() => {
+      const newToday = new Date().toISOString().split('T')[0];
+      if (newToday !== today) {
+        console.log('New day detected! Reloading habits...');
+        // Recharger la page pour mettre à jour la date
+        loadHabits();
+      }
+    }, 60000); // Vérifier toutes les minutes
+    
+    return () => clearInterval(checkDayChange);
+  }, [today]);
 
   const loadHabits = async () => {
     try {
