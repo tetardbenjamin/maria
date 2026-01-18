@@ -38,8 +38,9 @@ export default function HabitsScreen() {
   const [habitName, setHabitName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showSubscription, setShowSubscription] = useState(false);
-  const today = new Date().toISOString().split('T')[0];
-
+  const [currentDate, setCurrentDate] = useState(new Date().toISOString().split('T')[0]);
+  
+  const today = currentDate;
   const maxHabits = user?.is_subscribed ? 30 : 10;
 
   useEffect(() => {
@@ -47,16 +48,22 @@ export default function HabitsScreen() {
     
     // Vérifier le changement de jour toutes les minutes
     const checkDayChange = setInterval(() => {
-      const newToday = new Date().toISOString().split('T')[0];
-      if (newToday !== today) {
-        console.log('New day detected! Reloading habits...');
-        // Recharger la page pour mettre à jour la date
-        loadHabits();
+      const newDate = new Date().toISOString().split('T')[0];
+      if (newDate !== currentDate) {
+        console.log('New day detected! Date changed from', currentDate, 'to', newDate);
+        setCurrentDate(newDate);
       }
     }, 60000); // Vérifier toutes les minutes
     
     return () => clearInterval(checkDayChange);
-  }, [today]);
+  }, []);
+
+  // Recharger les habitudes quand la date change
+  useEffect(() => {
+    if (currentDate) {
+      loadHabits();
+    }
+  }, [currentDate]);
 
   const loadHabits = async () => {
     try {
