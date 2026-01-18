@@ -17,6 +17,7 @@ import Constants from 'expo-constants';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
 import QRCode from 'react-native-qrcode-svg';
+import SubscriptionModal from '../subscription/SubscriptionModal';
 
 const BACKEND_URL = Constants.expoConfig?.extra?.EXPO_PUBLIC_BACKEND_URL || process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -32,6 +33,7 @@ export default function ProfileScreen() {
   const [following, setFollowing] = useState<any[]>([]);
   const [showFollowersModal, setShowFollowersModal] = useState(false);
   const [showFollowingModal, setShowFollowingModal] = useState(false);
+  const [showSubscription, setShowSubscription] = useState(false);
 
   useEffect(() => {
     loadFollowData();
