@@ -14,6 +14,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import axios from 'axios';
+import SubscriptionModal from '../subscription/SubscriptionModal';
 
 const BACKEND_URL = Constants.expoConfig?.extra?.EXPO_PUBLIC_BACKEND_URL || process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -29,14 +30,17 @@ interface HabitWithCompletion extends Habit {
 }
 
 export default function HabitsScreen() {
-  const { token } = useAuth();
+  const { user, token, updateUser } = useAuth();
   const [habits, setHabits] = useState<HabitWithCompletion[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [habitName, setHabitName] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showSubscription, setShowSubscription] = useState(false);
   const today = new Date().toISOString().split('T')[0];
+
+  const maxHabits = user?.is_subscribed ? 30 : 10;
 
   useEffect(() => {
     loadHabits();
