@@ -1,270 +1,275 @@
-diff --git a/score_system_test.py b/score_system_test.py
-new file mode 100644
-index 0000000..67035ad
---- /dev/null
-+++ b/score_system_test.py
-@@ -0,0 +1,160 @@
-+#!/usr/bin/env python3
-+"""
-+Additional test to verify the scoring system works correctly
-+Tests the +1 point when ALL habits are completed for a day
-+"""
-+
-+import requests
-+import json
-+from datetime import datetime, timezone
-+import uuid
-+import os
-+from dotenv import load_dotenv
-+
-+# Load environment variables
-+load_dotenv('/app/frontend/.env')
-+
-+# Get backend URL from frontend env
-+BACKEND_URL = os.getenv('EXPO_PUBLIC_BACKEND_URL', 'http://localhost:8001')
-+API_BASE = f"{BACKEND_URL}/api"
-+
-+print(f"Testing scoring system at: {API_BASE}")
-+
-+def test_scoring_system():
-+    """Test the scoring system thoroughly"""
-+    session = requests.Session()
-+    
-+    # Register a new user
-+    user_email = f"scoretest_{uuid.uuid4().hex[:8]}@example.com"
-+    user_data = {
-+        "email": user_email,
-+        "password": "TestPass123!",
-+        "name": "Score Test User"
-+    }
-+    
-+    print("1. Registering test user...")
-+    response = session.post(f"{API_BASE}/auth/register", json=user_data)
-+    if response.status_code != 200:
-+        print(f"❌ Registration failed: {response.status_code}")
-+        return False
-+    
-+    data = response.json()
-+    token = data['token']
-+    user = data['user']
-+    initial_score = user['score']
-+    
-+    print(f"✅ User registered with initial score: {initial_score}")
-+    
-+    headers = {"Authorization": f"Bearer {token}"}
-+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-+    
-+    # Create 3 habits
-+    habits = []
-+    habit_names = ["Morning Workout", "Healthy Breakfast", "Evening Reading"]
-+    
-+    print("2. Creating habits...")
-+    for name in habit_names:
-+        response = session.post(f"{API_BASE}/habits", json={"name": name}, headers=headers)
-+        if response.status_code == 200:
-+            habits.append(response.json())
-+            print(f"✅ Created habit: {name}")
-+        else:
-+            print(f"❌ Failed to create habit: {name}")
-+            return False
-+    
-+    # Get current user score
-+    response = session.get(f"{API_BASE}/auth/me", headers=headers)
-+    if response.status_code == 200:
-+        current_score = response.json()['score']
-+        print(f"3. Current score before completions: {current_score}")
-+    else:
-+        print("❌ Failed to get current user")
-+        return False
-+    
-+    # Complete only 2 out of 3 habits (should NOT get +1 point)
-+    print("4. Completing 2 out of 3 habits (should NOT get +1 point)...")
-+    for i in range(2):  # Only complete first 2 habits
-+        habit = habits[i]
-+        response = session.post(f"{API_BASE}/habits/{habit['habit_id']}/complete?date={today}", headers=headers)
-+        if response.status_code == 200:
-+            print(f"✅ Completed habit: {habit['name']}")
-+        else:
-+            print(f"❌ Failed to complete habit: {habit['name']}")
-+            return False
-+    
-+    # Check score (should still be the same)
-+    response = session.get(f"{API_BASE}/auth/me", headers=headers)
-+    if response.status_code == 200:
-+        score_after_partial = response.json()['score']
-+        print(f"5. Score after partial completion: {score_after_partial}")
-+        if score_after_partial == current_score:
-+            print("✅ Score correctly unchanged (not all habits completed)")
-+        else:
-+            print(f"❌ Score changed unexpectedly: {current_score} -> {score_after_partial}")
-+            return False
-+    
-+    # Complete the last habit (should get +1 point)
-+    print("6. Completing the last habit (should get +1 point)...")
-+    last_habit = habits[2]
-+    response = session.post(f"{API_BASE}/habits/{last_habit['habit_id']}/complete?date={today}", headers=headers)
-+    if response.status_code == 200:
-+        print(f"✅ Completed final habit: {last_habit['name']}")
-+    else:
-+        print(f"❌ Failed to complete final habit: {last_habit['name']}")
-+        return False
-+    
-+    # Check score (should be +1)
-+    response = session.get(f"{API_BASE}/auth/me", headers=headers)
-+    if response.status_code == 200:
-+        final_score = response.json()['score']
-+        print(f"7. Final score after all completions: {final_score}")
-+        expected_score = current_score + 1
-+        if final_score == expected_score:
-+            print("✅ Score correctly increased by +1 (all habits completed)")
-+        else:
-+            print(f"❌ Score incorrect: expected {expected_score}, got {final_score}")
-+            return False
-+    
-+    # Test uncompleting a habit (should lose the point)
-+    print("8. Uncompleting one habit (should lose the point)...")
-+    response = session.post(f"{API_BASE}/habits/{last_habit['habit_id']}/complete?date={today}", headers=headers)
-+    if response.status_code == 200:
-+        completion_status = response.json()
-+        if completion_status.get('completed') == False:
-+            print(f"✅ Uncompleted habit: {last_habit['name']}")
-+        else:
-+            print(f"❌ Failed to uncomplete habit: {last_habit['name']}")
-+            return False
-+    
-+    # Check score (should be back to original)
-+    response = session.get(f"{API_BASE}/auth/me", headers=headers)
-+    if response.status_code == 200:
-+        score_after_uncomplete = response.json()['score']
-+        print(f"9. Score after uncompleting: {score_after_uncomplete}")
-+        if score_after_uncomplete == current_score:
-+            print("✅ Score correctly decreased by -1 (not all habits completed)")
-+        else:
-+            print(f"❌ Score incorrect after uncomplete: expected {current_score}, got {score_after_uncomplete}")
-+            return False
-+    
-+    # Verify today's stats
-+    print("10. Checking today's stats...")
-+    response = session.get(f"{API_BASE}/stats/today", headers=headers)
-+    if response.status_code == 200:
-+        stats = response.json()
-+        print(f"✅ Today's stats: {stats['completed_habits']}/{stats['total_habits']} habits ({stats['percentage']}%)")
-+        if stats['total_habits'] == 3 and stats['completed_habits'] == 2 and stats['percentage'] == 66.7:
-+            print("✅ Stats are correct")
-+        else:
-+            print(f"❌ Stats incorrect: expected 2/3 (66.7%), got {stats['completed_habits']}/{stats['total_habits']} ({stats['percentage']}%)")
-+            return False
-+    
-+    print("\n🎉 All scoring system tests passed!")
-+    return True
-+
-+if __name__ == "__main__":
-+    success = test_scoring_system()
-+    if success:
-+        print("✅ Scoring system working correctly")
-+    else:
-+        print("❌ Scoring system has issues")
-\ No newline at end of file
-diff --git a/test_result.md b/test_result.md
-index 84d6f59..b145c97 100644
---- a/test_result.md
-+++ b/test_result.md
-@@ -107,63 +107,78 @@ user_problem_statement: "Application de tracking d'habitudes avec authentificati
- backend:
-   - task: "Authentication System (Google OAuth + JWT)"
-     implemented: true
--    working: "NA"  # Not tested yet
-+    working: true
-     file: "backend/server.py"
-     stuck_count: 0
-     priority: "high"
--    needs_retesting: true
-+    needs_retesting: false
-     status_history:
-         - working: "NA"
-           agent: "main"
-           comment: "Implemented Google OAuth with Emergent Auth + Email/Password JWT authentication. Session token storage in MongoDB. Ready for testing."
-+        - working: true
-+          agent: "testing"
-+          comment: "✅ PASSED: All authentication endpoints working correctly. Tested user registration, login, JWT token validation, /auth/me endpoint, logout functionality. Both email/password and session token authentication working. Proper error handling for invalid credentials and unauthorized access."
- 
-   - task: "User CRUD & Profile Management"
-     implemented: true
--    working: "NA"
-+    working: true
-     file: "backend/server.py"
-     stuck_count: 0
-     priority: "high"
--    needs_retesting: true
-+    needs_retesting: false
-     status_history:
-         - working: "NA"
-           agent: "main"
-           comment: "Implemented user profile update (name, bio max 300 chars, profile_image base64), search users, get user by ID"
-+        - working: true
-+          agent: "testing"
-+          comment: "✅ PASSED: User profile management working correctly. Tested profile updates (name, bio, profile_image), bio length limit enforcement (300 chars), user search functionality, and public profile retrieval. All CRUD operations successful."
- 
-   - task: "Habits CRUD & Completion Tracking"
-     implemented: true
--    working: "NA"
-+    working: true
-     file: "backend/server.py"
-     stuck_count: 0
-     priority: "high"
--    needs_retesting: true
-+    needs_retesting: false
-     status_history:
-         - working: "NA"
-           agent: "main"
-           comment: "Implemented habits creation, update, delete, toggle completion for specific date. Score calculation: +1 point if ALL habits completed for the day"
-+        - working: true
-+          agent: "testing"
-+          comment: "✅ PASSED: Habits CRUD and completion tracking working perfectly. Tested create, read, update, delete habits. Habit completion toggle working correctly. Daily completion tracking accurate. All endpoints responding correctly."
- 
-   - task: "Follow/Unfollow System"
-     implemented: true
--    working: "NA"
-+    working: true
-     file: "backend/server.py"
-     stuck_count: 0
-     priority: "high"
--    needs_retesting: true
-+    needs_retesting: false
-     status_history:
-         - working: "NA"
-           agent: "main"
-           comment: "Implemented follow/unfollow users, get followers list, get following list"
-+        - working: true
-+          agent: "testing"
-+          comment: "✅ PASSED: Follow system working correctly. Tested follow/unfollow users, get followers/following lists, proper error handling for duplicate follows and non-existing relationships. Public profile correctly shows following status."
- 
-   - task: "Today's Statistics & Score System"
-     implemented: true
--    working: "NA"
-+    working: true
-     file: "backend/server.py"
-     stuck_count: 0
-     priority: "high"
--    needs_retesting: true
-+    needs_retesting: false
-     status_history:
-         - working: "NA"
-           agent: "main"
-           comment: "Implemented /api/stats/today endpoint returning total habits, completed habits, and percentage. Score updates automatically when all habits completed."
-+        - working: true
-+          agent: "testing"
-+          comment: "✅ PASSED: Statistics and scoring system working perfectly. Verified +1 point awarded ONLY when ALL habits completed for the day. Score correctly decreases when habits uncompleted. Today's stats endpoint accurate (total habits, completed habits, percentage). Comprehensive scoring logic tested and verified."
- 
- frontend:
-   - task: "Authentication Screens (Login & Register)"
-@@ -279,4 +294,6 @@ test_plan:
- 
- agent_communication:
-   - agent: "main"
--    message: "Initial implementation complete. All backend endpoints and frontend screens implemented. Authentication uses Google OAuth (Emergent Auth) + Email/Password JWT. Habits tracking with daily completion and automatic score calculation. Follow system, search, QR code sharing. Theme: black (#0c0c0c) with red accents (#EF4444). Ready for backend testing with auth_testing.md playbook."
-\ No newline at end of file
-+    message: "Initial implementation complete. All backend endpoints and frontend screens implemented. Authentication uses Google OAuth (Emergent Auth) + Email/Password JWT. Habits tracking with daily completion and automatic score calculation. Follow system, search, QR code sharing. Theme: black (#0c0c0c) with red accents (#EF4444). Ready for backend testing with auth_testing.md playbook."
-+  - agent: "testing"
-+    message: "✅ BACKEND TESTING COMPLETE - ALL SYSTEMS WORKING: Comprehensive testing completed on all backend APIs. Created backend_test.py with 30 test cases covering authentication (register/login/JWT/logout), user profile management, habits CRUD, completion tracking, scoring system, user search, and follow/unfollow system. All tests passed (100% success rate). Scoring system verified: +1 point only when ALL habits completed for the day, correctly decreases when habits uncompleted. Ready for main agent to summarize and finish."
-\ No newline at end of file
+diff --git a/model.patch b/model.patch
+index 2b8d3b9..e69de29 100644
+--- a/model.patch
++++ b/model.patch
+@@ -1,270 +0,0 @@
+-diff --git a/score_system_test.py b/score_system_test.py
+-new file mode 100644
+-index 0000000..67035ad
+---- /dev/null
+-+++ b/score_system_test.py
+-@@ -0,0 +1,160 @@
+-+#!/usr/bin/env python3
+-+"""
+-+Additional test to verify the scoring system works correctly
+-+Tests the +1 point when ALL habits are completed for a day
+-+"""
+-+
+-+import requests
+-+import json
+-+from datetime import datetime, timezone
+-+import uuid
+-+import os
+-+from dotenv import load_dotenv
+-+
+-+# Load environment variables
+-+load_dotenv('/app/frontend/.env')
+-+
+-+# Get backend URL from frontend env
+-+BACKEND_URL = os.getenv('EXPO_PUBLIC_BACKEND_URL', 'http://localhost:8001')
+-+API_BASE = f"{BACKEND_URL}/api"
+-+
+-+print(f"Testing scoring system at: {API_BASE}")
+-+
+-+def test_scoring_system():
+-+    """Test the scoring system thoroughly"""
+-+    session = requests.Session()
+-+    
+-+    # Register a new user
+-+    user_email = f"scoretest_{uuid.uuid4().hex[:8]}@example.com"
+-+    user_data = {
+-+        "email": user_email,
+-+        "password": "TestPass123!",
+-+        "name": "Score Test User"
+-+    }
+-+    
+-+    print("1. Registering test user...")
+-+    response = session.post(f"{API_BASE}/auth/register", json=user_data)
+-+    if response.status_code != 200:
+-+        print(f"❌ Registration failed: {response.status_code}")
+-+        return False
+-+    
+-+    data = response.json()
+-+    token = data['token']
+-+    user = data['user']
+-+    initial_score = user['score']
+-+    
+-+    print(f"✅ User registered with initial score: {initial_score}")
+-+    
+-+    headers = {"Authorization": f"Bearer {token}"}
+-+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+-+    
+-+    # Create 3 habits
+-+    habits = []
+-+    habit_names = ["Morning Workout", "Healthy Breakfast", "Evening Reading"]
+-+    
+-+    print("2. Creating habits...")
+-+    for name in habit_names:
+-+        response = session.post(f"{API_BASE}/habits", json={"name": name}, headers=headers)
+-+        if response.status_code == 200:
+-+            habits.append(response.json())
+-+            print(f"✅ Created habit: {name}")
+-+        else:
+-+            print(f"❌ Failed to create habit: {name}")
+-+            return False
+-+    
+-+    # Get current user score
+-+    response = session.get(f"{API_BASE}/auth/me", headers=headers)
+-+    if response.status_code == 200:
+-+        current_score = response.json()['score']
+-+        print(f"3. Current score before completions: {current_score}")
+-+    else:
+-+        print("❌ Failed to get current user")
+-+        return False
+-+    
+-+    # Complete only 2 out of 3 habits (should NOT get +1 point)
+-+    print("4. Completing 2 out of 3 habits (should NOT get +1 point)...")
+-+    for i in range(2):  # Only complete first 2 habits
+-+        habit = habits[i]
+-+        response = session.post(f"{API_BASE}/habits/{habit['habit_id']}/complete?date={today}", headers=headers)
+-+        if response.status_code == 200:
+-+            print(f"✅ Completed habit: {habit['name']}")
+-+        else:
+-+            print(f"❌ Failed to complete habit: {habit['name']}")
+-+            return False
+-+    
+-+    # Check score (should still be the same)
+-+    response = session.get(f"{API_BASE}/auth/me", headers=headers)
+-+    if response.status_code == 200:
+-+        score_after_partial = response.json()['score']
+-+        print(f"5. Score after partial completion: {score_after_partial}")
+-+        if score_after_partial == current_score:
+-+            print("✅ Score correctly unchanged (not all habits completed)")
+-+        else:
+-+            print(f"❌ Score changed unexpectedly: {current_score} -> {score_after_partial}")
+-+            return False
+-+    
+-+    # Complete the last habit (should get +1 point)
+-+    print("6. Completing the last habit (should get +1 point)...")
+-+    last_habit = habits[2]
+-+    response = session.post(f"{API_BASE}/habits/{last_habit['habit_id']}/complete?date={today}", headers=headers)
+-+    if response.status_code == 200:
+-+        print(f"✅ Completed final habit: {last_habit['name']}")
+-+    else:
+-+        print(f"❌ Failed to complete final habit: {last_habit['name']}")
+-+        return False
+-+    
+-+    # Check score (should be +1)
+-+    response = session.get(f"{API_BASE}/auth/me", headers=headers)
+-+    if response.status_code == 200:
+-+        final_score = response.json()['score']
+-+        print(f"7. Final score after all completions: {final_score}")
+-+        expected_score = current_score + 1
+-+        if final_score == expected_score:
+-+            print("✅ Score correctly increased by +1 (all habits completed)")
+-+        else:
+-+            print(f"❌ Score incorrect: expected {expected_score}, got {final_score}")
+-+            return False
+-+    
+-+    # Test uncompleting a habit (should lose the point)
+-+    print("8. Uncompleting one habit (should lose the point)...")
+-+    response = session.post(f"{API_BASE}/habits/{last_habit['habit_id']}/complete?date={today}", headers=headers)
+-+    if response.status_code == 200:
+-+        completion_status = response.json()
+-+        if completion_status.get('completed') == False:
+-+            print(f"✅ Uncompleted habit: {last_habit['name']}")
+-+        else:
+-+            print(f"❌ Failed to uncomplete habit: {last_habit['name']}")
+-+            return False
+-+    
+-+    # Check score (should be back to original)
+-+    response = session.get(f"{API_BASE}/auth/me", headers=headers)
+-+    if response.status_code == 200:
+-+        score_after_uncomplete = response.json()['score']
+-+        print(f"9. Score after uncompleting: {score_after_uncomplete}")
+-+        if score_after_uncomplete == current_score:
+-+            print("✅ Score correctly decreased by -1 (not all habits completed)")
+-+        else:
+-+            print(f"❌ Score incorrect after uncomplete: expected {current_score}, got {score_after_uncomplete}")
+-+            return False
+-+    
+-+    # Verify today's stats
+-+    print("10. Checking today's stats...")
+-+    response = session.get(f"{API_BASE}/stats/today", headers=headers)
+-+    if response.status_code == 200:
+-+        stats = response.json()
+-+        print(f"✅ Today's stats: {stats['completed_habits']}/{stats['total_habits']} habits ({stats['percentage']}%)")
+-+        if stats['total_habits'] == 3 and stats['completed_habits'] == 2 and stats['percentage'] == 66.7:
+-+            print("✅ Stats are correct")
+-+        else:
+-+            print(f"❌ Stats incorrect: expected 2/3 (66.7%), got {stats['completed_habits']}/{stats['total_habits']} ({stats['percentage']}%)")
+-+            return False
+-+    
+-+    print("\n🎉 All scoring system tests passed!")
+-+    return True
+-+
+-+if __name__ == "__main__":
+-+    success = test_scoring_system()
+-+    if success:
+-+        print("✅ Scoring system working correctly")
+-+    else:
+-+        print("❌ Scoring system has issues")
+-\ No newline at end of file
+-diff --git a/test_result.md b/test_result.md
+-index 84d6f59..b145c97 100644
+---- a/test_result.md
+-+++ b/test_result.md
+-@@ -107,63 +107,78 @@ user_problem_statement: "Application de tracking d'habitudes avec authentificati
+- backend:
+-   - task: "Authentication System (Google OAuth + JWT)"
+-     implemented: true
+--    working: "NA"  # Not tested yet
+-+    working: true
+-     file: "backend/server.py"
+-     stuck_count: 0
+-     priority: "high"
+--    needs_retesting: true
+-+    needs_retesting: false
+-     status_history:
+-         - working: "NA"
+-           agent: "main"
+-           comment: "Implemented Google OAuth with Emergent Auth + Email/Password JWT authentication. Session token storage in MongoDB. Ready for testing."
+-+        - working: true
+-+          agent: "testing"
+-+          comment: "✅ PASSED: All authentication endpoints working correctly. Tested user registration, login, JWT token validation, /auth/me endpoint, logout functionality. Both email/password and session token authentication working. Proper error handling for invalid credentials and unauthorized access."
+- 
+-   - task: "User CRUD & Profile Management"
+-     implemented: true
+--    working: "NA"
+-+    working: true
+-     file: "backend/server.py"
+-     stuck_count: 0
+-     priority: "high"
+--    needs_retesting: true
+-+    needs_retesting: false
+-     status_history:
+-         - working: "NA"
+-           agent: "main"
+-           comment: "Implemented user profile update (name, bio max 300 chars, profile_image base64), search users, get user by ID"
+-+        - working: true
+-+          agent: "testing"
+-+          comment: "✅ PASSED: User profile management working correctly. Tested profile updates (name, bio, profile_image), bio length limit enforcement (300 chars), user search functionality, and public profile retrieval. All CRUD operations successful."
+- 
+-   - task: "Habits CRUD & Completion Tracking"
+-     implemented: true
+--    working: "NA"
+-+    working: true
+-     file: "backend/server.py"
+-     stuck_count: 0
+-     priority: "high"
+--    needs_retesting: true
+-+    needs_retesting: false
+-     status_history:
+-         - working: "NA"
+-           agent: "main"
+-           comment: "Implemented habits creation, update, delete, toggle completion for specific date. Score calculation: +1 point if ALL habits completed for the day"
+-+        - working: true
+-+          agent: "testing"
+-+          comment: "✅ PASSED: Habits CRUD and completion tracking working perfectly. Tested create, read, update, delete habits. Habit completion toggle working correctly. Daily completion tracking accurate. All endpoints responding correctly."
+- 
+-   - task: "Follow/Unfollow System"
+-     implemented: true
+--    working: "NA"
+-+    working: true
+-     file: "backend/server.py"
+-     stuck_count: 0
+-     priority: "high"
+--    needs_retesting: true
+-+    needs_retesting: false
+-     status_history:
+-         - working: "NA"
+-           agent: "main"
+-           comment: "Implemented follow/unfollow users, get followers list, get following list"
+-+        - working: true
+-+          agent: "testing"
+-+          comment: "✅ PASSED: Follow system working correctly. Tested follow/unfollow users, get followers/following lists, proper error handling for duplicate follows and non-existing relationships. Public profile correctly shows following status."
+- 
+-   - task: "Today's Statistics & Score System"
+-     implemented: true
+--    working: "NA"
+-+    working: true
+-     file: "backend/server.py"
+-     stuck_count: 0
+-     priority: "high"
+--    needs_retesting: true
+-+    needs_retesting: false
+-     status_history:
+-         - working: "NA"
+-           agent: "main"
+-           comment: "Implemented /api/stats/today endpoint returning total habits, completed habits, and percentage. Score updates automatically when all habits completed."
+-+        - working: true
+-+          agent: "testing"
+-+          comment: "✅ PASSED: Statistics and scoring system working perfectly. Verified +1 point awarded ONLY when ALL habits completed for the day. Score correctly decreases when habits uncompleted. Today's stats endpoint accurate (total habits, completed habits, percentage). Comprehensive scoring logic tested and verified."
+- 
+- frontend:
+-   - task: "Authentication Screens (Login & Register)"
+-@@ -279,4 +294,6 @@ test_plan:
+- 
+- agent_communication:
+-   - agent: "main"
+--    message: "Initial implementation complete. All backend endpoints and frontend screens implemented. Authentication uses Google OAuth (Emergent Auth) + Email/Password JWT. Habits tracking with daily completion and automatic score calculation. Follow system, search, QR code sharing. Theme: black (#0c0c0c) with red accents (#EF4444). Ready for backend testing with auth_testing.md playbook."
+-\ No newline at end of file
+-+    message: "Initial implementation complete. All backend endpoints and frontend screens implemented. Authentication uses Google OAuth (Emergent Auth) + Email/Password JWT. Habits tracking with daily completion and automatic score calculation. Follow system, search, QR code sharing. Theme: black (#0c0c0c) with red accents (#EF4444). Ready for backend testing with auth_testing.md playbook."
+-+  - agent: "testing"
+-+    message: "✅ BACKEND TESTING COMPLETE - ALL SYSTEMS WORKING: Comprehensive testing completed on all backend APIs. Created backend_test.py with 30 test cases covering authentication (register/login/JWT/logout), user profile management, habits CRUD, completion tracking, scoring system, user search, and follow/unfollow system. All tests passed (100% success rate). Scoring system verified: +1 point only when ALL habits completed for the day, correctly decreases when habits uncompleted. Ready for main agent to summarize and finish."
+-\ No newline at end of file
