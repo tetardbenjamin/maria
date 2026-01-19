@@ -101,7 +101,7 @@ export default function NotificationsScreen() {
 
   const renderNotification = ({ item }: { item: Notification }) => (
     <TouchableOpacity
-      style={[styles.notificationCard, !item.read && styles.unreadCard]}
+      style={styles.notificationCard}
       onPress={() => handleNotificationPress(item)}
       activeOpacity={0.7}
     >
@@ -125,8 +125,6 @@ export default function NotificationsScreen() {
         </Text>
         <Text style={styles.timeAgo}>{getTimeAgo(item.created_at)}</Text>
       </View>
-
-      {!item.read && <View style={styles.unreadDot} />}
     </TouchableOpacity>
   );
 
