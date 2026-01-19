@@ -776,10 +776,6 @@ async def get_month_stats(current_user: User = Depends(require_auth)):
         "current_streak": current_streak
     }
 
-        "week_average": round(week_average, 1),
-        "perfect_days": perfect_days
-    }
-
 
 async def update_user_score(user_id: str, date: str):
     """Update user score based on habit completions. +1 point if ALL habits completed for the day"""
