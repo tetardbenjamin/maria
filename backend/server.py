@@ -682,6 +682,9 @@ async def get_week_stats(current_user: User = Depends(require_auth)):
     return {
         "total_habits": total_habits,
         "daily_stats": daily_stats,
+        "week_average": round(week_average, 1),
+        "perfect_days": perfect_days
+    }
 
 
 @api_router.get("/stats/month")
