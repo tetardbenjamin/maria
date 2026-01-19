@@ -395,6 +395,20 @@ async def follow_user(user_id: str, current_user: User = Depends(require_auth)):
         "created_at": datetime.now(timezone.utc)
     })
     
+    # Create notification for the followed user
+    notification_id = f"notif_{uuid.uuid4().hex[:12]}"
+    await db.notifications.insert_one({
+        "notification_id": notification_id,
+        "user_id": user_id,  # The person being followed receives the notification
+        "type": "new_follower",
+        "from_user_id": current_user.user_id,
+        "from_user_name": current_user.name,
+        "from_user_image": current_user.profile_image,
+        "message": f"{current_user.name} s'est abonné(e) à toi !",
+        "read": False,
+        "created_at": datetime.now(timezone.utc)
+    })
+    
     return {"message": "Followed successfully"}
 
 @api_router.delete("/follow/{user_id}")
