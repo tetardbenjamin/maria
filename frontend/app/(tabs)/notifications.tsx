@@ -43,6 +43,10 @@ export default function NotificationsScreen() {
         headers: { Authorization: `Bearer ${token}` },
       });
       setNotifications(response.data);
+      // Mark all as read immediately when viewing (badge disappears but notifications stay)
+      if (response.data.some((n: Notification) => !n.read)) {
+        await markAllAsRead();
+      }
     } catch (error) {
       console.error('Error fetching notifications:', error);
     } finally {
@@ -56,7 +60,7 @@ export default function NotificationsScreen() {
       await axios.post(`${BACKEND_URL}/api/notifications/mark-read`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setNotifications(notifications.map(n => ({ ...n, read: true })));
+      // Don't update local state - keep notifications visible, just mark as read in DB
     } catch (error) {
       console.error('Error marking notifications as read:', error);
     }
@@ -65,10 +69,6 @@ export default function NotificationsScreen() {
   useFocusEffect(
     useCallback(() => {
       fetchNotifications();
-      // Mark all as read when leaving the screen
-      return () => {
-        markAllAsRead();
-      };
     }, [token])
   );
 
