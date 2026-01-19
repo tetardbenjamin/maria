@@ -80,6 +80,17 @@ class Follow(BaseModel):
     following_id: str
     created_at: datetime
 
+class Notification(BaseModel):
+    notification_id: str
+    user_id: str  # User who receives the notification
+    type: str  # "new_follower", etc.
+    from_user_id: str  # User who triggered the notification
+    from_user_name: str
+    from_user_image: Optional[str] = None
+    message: str
+    read: bool = False
+    created_at: datetime
+
 class SessionDataResponse(BaseModel):
     id: str
     email: str
