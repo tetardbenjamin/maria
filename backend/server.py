@@ -840,7 +840,7 @@ async def get_month_stats(current_user: User = Depends(require_auth)):
 
 
 async def update_user_score(user_id: str, date: str):
-    """Update user score based on habit completions. +1 point if ALL habits completed for the day"""
+    """Update user score and badge based on habit completions. +1 point and badge upgrade if ALL habits completed for the day"""
     # Get all habits for user
     habits = await db.habits.find({"user_id": user_id}, {"_id": 0}).to_list(1000)
     total_habits = len(habits)
@@ -866,10 +866,17 @@ async def update_user_score(user_id: str, date: str):
     all_completed = completed_count == total_habits
     
     if all_completed and not already_scored:
-        # Add 1 point
+        # Add 1 point and upgrade badge (max level 8 = Diamant)
+        user = await db.users.find_one({"user_id": user_id})
+        current_badge = user.get("badge_level", 0) if user else 0
+        new_badge = min(current_badge + 1, 8)  # Max level is 8 (Diamant)
+        
         await db.users.update_one(
             {"user_id": user_id},
-            {"$inc": {"score": 1}}
+            {
+                "$inc": {"score": 1},
+                "$set": {"badge_level": new_badge}
+            }
         )
         # Mark this date as scored
         await db.daily_scores.insert_one({
@@ -879,16 +886,56 @@ async def update_user_score(user_id: str, date: str):
             "created_at": datetime.now(timezone.utc)
         })
     elif not all_completed and already_scored:
-        # Remove 1 point (user unchecked a habit)
+        # Remove 1 point and downgrade badge (min level 0 = Bois)
+        user = await db.users.find_one({"user_id": user_id})
+        current_badge = user.get("badge_level", 0) if user else 0
+        new_badge = max(current_badge - 1, 0)  # Min level is 0 (Bois)
+        
         await db.users.update_one(
             {"user_id": user_id},
-            {"$inc": {"score": -1}}
+            {
+                "$inc": {"score": -1},
+                "$set": {"badge_level": new_badge}
+            }
         )
         # Remove score record
         await db.daily_scores.delete_one({
             "user_id": user_id,
             "date": date
         })
+
+# ========== LEADERBOARD ENDPOINT ==========
+
+# Badge names for reference
+BADGE_NAMES = ["Bois", "Bronze", "Argent", "Or", "Platine", "Émeraude", "Rubis", "Saphir", "Diamant"]
+
+@api_router.get("/leaderboard")
+async def get_leaderboard(current_user: User = Depends(require_auth)):
+    """Get leaderboard sorted by badge level and score"""
+    users = await db.users.find(
+        {},
+        {"_id": 0, "password_hash": 0, "google_id": 0}
+    ).sort([("badge_level", -1), ("score", -1)]).to_list(100)
+    
+    # Add rank to each user
+    leaderboard = []
+    for i, user in enumerate(users):
+        user["rank"] = i + 1
+        user["badge_name"] = BADGE_NAMES[user.get("badge_level", 0)]
+        leaderboard.append(user)
+    
+    return leaderboard
+
+@api_router.get("/badge-info")
+async def get_badge_info(current_user: User = Depends(require_auth)):
+    """Get badge information for current user"""
+    badge_level = current_user.badge_level if hasattr(current_user, 'badge_level') else 0
+    return {
+        "badge_level": badge_level,
+        "badge_name": BADGE_NAMES[badge_level],
+        "next_badge": BADGE_NAMES[badge_level + 1] if badge_level < 8 else None,
+        "is_max_level": badge_level >= 8
+    }
 
 # ========== ROOT ENDPOINT ==========
 
