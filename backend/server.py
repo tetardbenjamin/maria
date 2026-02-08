@@ -563,17 +563,7 @@ async def get_following(current_user: User = Depends(require_auth)):
 
 @api_router.post("/habits")
 async def create_habit(habit_data: HabitCreate, current_user: User = Depends(require_auth)):
-    """Create a new habit"""
-    # Check habit limit based on subscription
-    existing_habits = await db.habits.count_documents({"user_id": current_user.user_id})
-    max_habits = 30 if current_user.is_subscribed else 10
-    
-    if existing_habits >= max_habits:
-        raise HTTPException(
-            status_code=400, 
-            detail=f"Limite d'habitudes atteinte ({max_habits}). {'Abonne-toi pour avoir 30 habitudes !' if not current_user.is_subscribed else ''}"
-        )
-    
+    """Create a new habit - No limit, all free!"""
     habit_id = f"habit_{uuid.uuid4().hex[:12]}"
     habit = {
         "habit_id": habit_id,
