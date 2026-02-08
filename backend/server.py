@@ -40,6 +40,7 @@ class User(BaseModel):
     bio: Optional[str] = None
     profile_image: Optional[str] = None  # base64
     score: int = 0
+    badge_level: int = 0  # 0=Bois, 1=Bronze, 2=Argent, 3=Or, 4=Platine, 5=Émeraude, 6=Rubis, 7=Saphir, 8=Diamant
     google_id: Optional[str] = None
     is_subscribed: bool = False
     created_at: datetime
