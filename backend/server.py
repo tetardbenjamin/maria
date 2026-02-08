@@ -188,6 +188,7 @@ async def register(user_data: UserRegister):
         "bio": None,
         "profile_image": None,
         "score": 0,
+        "badge_level": 0,  # Start at Bois
         "google_id": None,
         "is_subscribed": False,
         "created_at": datetime.now(timezone.utc)
