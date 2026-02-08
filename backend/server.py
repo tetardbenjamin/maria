@@ -756,14 +756,7 @@ async def get_week_stats(current_user: User = Depends(require_auth)):
 
 @api_router.get("/stats/month")
 async def get_month_stats(current_user: User = Depends(require_auth)):
-    """Get monthly stats for the last 30 days - PREMIUM ONLY"""
-    # Check if user is subscribed
-    if not current_user.is_subscribed:
-        raise HTTPException(
-            status_code=403, 
-            detail="Cette fonctionnalité est réservée aux utilisateurs Premium. Abonne-toi pour débloquer les statistiques mensuelles !"
-        )
-    
+    """Get monthly stats for the last 30 days - Free for everyone!"""
     from datetime import timedelta
     
     # Get all habits
