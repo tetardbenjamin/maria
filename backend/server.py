@@ -540,25 +540,37 @@ async def delete_account(current_user: User = Depends(require_auth)):
 @api_router.get("/followers")
 async def get_followers(current_user: User = Depends(require_auth)):
     """Get list of followers"""
-    follows = await db.follows.find({"following_id": current_user.user_id}, {"_id": 0}).to_list(1000)
+    follows = await db.follows.find(
+        {"following_id": current_user.user_id}, 
+        {"_id": 0, "follower_id": 1}
+    ).to_list(1000)
     follower_ids = [f["follower_id"] for f in follows]
     
     if not follower_ids:
         return []
     
-    users = await db.users.find({"user_id": {"$in": follower_ids}}, {"_id": 0}).to_list(1000)
+    users = await db.users.find(
+        {"user_id": {"$in": follower_ids}}, 
+        {"_id": 0, "password_hash": 0, "google_id": 0}
+    ).to_list(1000)
     return [User(**u) for u in users]
 
 @api_router.get("/following")
 async def get_following(current_user: User = Depends(require_auth)):
     """Get list of users being followed"""
-    follows = await db.follows.find({"follower_id": current_user.user_id}, {"_id": 0}).to_list(1000)
+    follows = await db.follows.find(
+        {"follower_id": current_user.user_id}, 
+        {"_id": 0, "following_id": 1}
+    ).to_list(1000)
     following_ids = [f["following_id"] for f in follows]
     
     if not following_ids:
         return []
     
-    users = await db.users.find({"user_id": {"$in": following_ids}}, {"_id": 0}).to_list(1000)
+    users = await db.users.find(
+        {"user_id": {"$in": following_ids}}, 
+        {"_id": 0, "password_hash": 0, "google_id": 0}
+    ).to_list(1000)
     return [User(**u) for u in users]
 
 # ========== HABIT ENDPOINTS ==========
