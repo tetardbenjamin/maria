@@ -14,68 +14,27 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import axios from 'axios';
-import SubscriptionModal from '../subscription/SubscriptionModal';
 
 const BACKEND_URL = Constants.expoConfig?.extra?.EXPO_PUBLIC_BACKEND_URL || process.env.EXPO_PUBLIC_BACKEND_URL;
 
 export default function SettingsScreen() {
-  const { user, token, logout, updateUser } = useAuth();
+  const { user, token, logout } = useAuth();
   const router = useRouter();
-  const [showSubscription, setShowSubscription] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
-  const [showCancelSubscriptionModal, setShowCancelSubscriptionModal] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-
-  const handleCancelSubscription = () => {
-    console.log('handleCancelSubscription called - opening modal');
-    setShowCancelSubscriptionModal(true);
-  };
-
-  const confirmCancelSubscription = async () => {
-    console.log('confirmCancelSubscription called');
-    setIsProcessing(true);
-    try {
-      console.log('Calling API to cancel subscription...');
-      const response = await axios.post(
-        `${BACKEND_URL}/api/subscription/cancel`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      console.log('Subscription cancelled successfully:', response.data);
-      
-      // Mettre à jour l'utilisateur avec les nouvelles données
-      updateUser(response.data.user);
-      
-      setShowCancelSubscriptionModal(false);
-      Alert.alert(
-        'Succès', 
-        'Abonnement résilié avec succès. Vous êtes maintenant en mode gratuit (10 habitudes max).'
-      );
-    } catch (error: any) {
-      console.error('Error cancelling subscription:', error);
-      console.error('Error details:', error.response?.data);
-      Alert.alert('Erreur', error.response?.data?.detail || 'Impossible de résilier l\'abonnement');
-    } finally {
-      setIsProcessing(false);
-    }
-  };
 
   const handleLogout = () => {
-    console.log('Logout button pressed - opening modal');
     setShowLogoutModal(true);
   };
 
   const confirmLogout = async () => {
-    console.log('confirmLogout called');
     setShowLogoutModal(false);
     await logout();
     router.replace('/auth/login');
   };
 
   const handleDeleteAccount = () => {
-    console.log('handleDeleteAccount called - opening first modal');
     setShowDeleteModal(true);
   };
 
@@ -86,7 +45,6 @@ export default function SettingsScreen() {
     }
 
     try {
-      console.log('Deleting account...');
       await axios.delete(`${BACKEND_URL}/api/users/me`, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -106,7 +64,6 @@ export default function SettingsScreen() {
         ]
       );
     } catch (error: any) {
-      console.error('Error deleting account:', error);
       Alert.alert('Erreur', error.response?.data?.detail || 'Impossible de supprimer le compte');
     }
   };
@@ -144,71 +101,6 @@ export default function SettingsScreen() {
             </View>
           </View>
         </View>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Abonnement</Text>
-        <View style={styles.card}>
-          <View style={styles.subscriptionInfo}>
-            <View style={styles.subscriptionHeader}>
-              <Ionicons 
-                name={user?.is_subscribed ? "diamond" : "diamond-outline"} 
-                size={24} 
-                color={user?.is_subscribed ? "#EF4444" : "#999"} 
-              />
-              <View style={styles.subscriptionDetails}>
-                <Text style={styles.subscriptionStatus}>
-                  {user?.is_subscribed ? 'Premium 🗿' : 'Gratuit'}
-                </Text>
-                <Text style={styles.subscriptionDescription}>
-                  {user?.is_subscribed 
-                    ? '30 habitudes • Score x2 • Badge exclusif' 
-                    : '10 habitudes maximum'}
-                </Text>
-              </View>
-            </View>
-            
-            {user?.is_subscribed ? (
-              <>
-                <View style={styles.divider} />
-                <View style={styles.premiumFeatures}>
-                  <View style={styles.featureRow}>
-                    <Ionicons name="checkmark-circle" size={18} color="#10B981" />
-                    <Text style={styles.featureText}>Score multiplié par 2</Text>
-                  </View>
-                  <View style={styles.featureRow}>
-                    <Ionicons name="checkmark-circle" size={18} color="#10B981" />
-                    <Text style={styles.featureText}>Jusqu'à 30 habitudes</Text>
-                  </View>
-                  <View style={styles.featureRow}>
-                    <Ionicons name="checkmark-circle" size={18} color="#10B981" />
-                    <Text style={styles.featureText}>Badge exclusif 🗿</Text>
-                  </View>
-                </View>
-              </>
-            ) : null}
-          </View>
-        </View>
-
-        {user?.is_subscribed ? (
-          <TouchableOpacity 
-            style={styles.cancelButton} 
-            onPress={handleCancelSubscription}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="close-circle" size={20} color="#EF4444" style={{ marginRight: 8 }} />
-            <Text style={styles.cancelButtonText}>Résilier l'abonnement</Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity 
-            style={styles.subscribeButton} 
-            onPress={() => setShowSubscription(true)}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="diamond" size={20} color="#fff" style={{ marginRight: 8 }} />
-            <Text style={styles.subscribeButtonText}>Passer Premium - 12€/mois</Text>
-          </TouchableOpacity>
-        )}
       </View>
 
       <View style={styles.section}>
@@ -257,55 +149,6 @@ export default function SettingsScreen() {
 
       <Text style={styles.footer}>Tracka AI © 2025</Text>
 
-      {/* Cancel Subscription Modal */}
-      <Modal
-        visible={showCancelSubscriptionModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowCancelSubscriptionModal(false)}
-      >
-        <View style={styles.deleteModalOverlay}>
-          <View style={styles.deleteModalContent}>
-            <View style={styles.deleteModalHeader}>
-              <Ionicons name="warning" size={48} color="#EF4444" />
-              <Text style={styles.deleteModalTitle}>Résilier l'abonnement</Text>
-            </View>
-
-            <Text style={styles.deleteModalText}>
-              Êtes-vous sûr de vouloir résilier votre abonnement Premium ?{'\n\n'}
-              Vous perdrez tous les avantages :{'\n'}
-              • Score x2{'\n'}
-              • 30 habitudes max{'\n'}
-              • Badge exclusif 🗿
-            </Text>
-
-            <View style={styles.deleteModalButtons}>
-              <TouchableOpacity
-                style={styles.deleteModalCancelButton}
-                onPress={() => {
-                  console.log('Cancel subscription modal closed');
-                  setShowCancelSubscriptionModal(false);
-                }}
-              >
-                <Text style={styles.deleteModalCancelText}>Annuler</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.deleteModalConfirmButton}
-                onPress={confirmCancelSubscription}
-                disabled={isProcessing}
-              >
-                {isProcessing ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Text style={styles.deleteModalConfirmText}>Résilier</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
       {/* Logout Modal */}
       <Modal
         visible={showLogoutModal}
@@ -313,33 +156,30 @@ export default function SettingsScreen() {
         animationType="fade"
         onRequestClose={() => setShowLogoutModal(false)}
       >
-        <View style={styles.deleteModalOverlay}>
-          <View style={styles.deleteModalContent}>
-            <View style={styles.deleteModalHeader}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
               <Ionicons name="log-out" size={48} color="#EF4444" />
-              <Text style={styles.deleteModalTitle}>Déconnexion</Text>
+              <Text style={styles.modalTitle}>Déconnexion</Text>
             </View>
 
-            <Text style={styles.deleteModalText}>
+            <Text style={styles.modalText}>
               Êtes-vous sûr de vouloir vous déconnecter ?
             </Text>
 
-            <View style={styles.deleteModalButtons}>
+            <View style={styles.modalButtons}>
               <TouchableOpacity
-                style={styles.deleteModalCancelButton}
-                onPress={() => {
-                  console.log('Logout modal closed');
-                  setShowLogoutModal(false);
-                }}
+                style={styles.modalCancelButton}
+                onPress={() => setShowLogoutModal(false)}
               >
-                <Text style={styles.deleteModalCancelText}>Annuler</Text>
+                <Text style={styles.modalCancelText}>Annuler</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.deleteModalConfirmButton}
+                style={styles.modalConfirmButton}
                 onPress={confirmLogout}
               >
-                <Text style={styles.deleteModalConfirmText}>Déconnecter</Text>
+                <Text style={styles.modalConfirmText}>Déconnecter</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -353,20 +193,20 @@ export default function SettingsScreen() {
         animationType="fade"
         onRequestClose={() => setShowDeleteModal(false)}
       >
-        <View style={styles.deleteModalOverlay}>
-          <View style={styles.deleteModalContent}>
-            <View style={styles.deleteModalHeader}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
               <Ionicons name="warning" size={48} color="#EF4444" />
-              <Text style={styles.deleteModalTitle}>Supprimer le compte</Text>
+              <Text style={styles.modalTitle}>Supprimer le compte</Text>
             </View>
 
-            <Text style={styles.deleteModalText}>
+            <Text style={styles.modalText}>
               Cette action est DÉFINITIVE et IRRÉVERSIBLE.{'\n\n'}
-              Pour confirmer, tapez le mot <Text style={styles.deleteModalBold}>oui</Text> ci-dessous :
+              Pour confirmer, tapez le mot <Text style={styles.modalBold}>oui</Text> ci-dessous :
             </Text>
 
             <TextInput
-              style={styles.deleteModalInput}
+              style={styles.modalInput}
               placeholder="Tapez 'oui' pour confirmer"
               placeholderTextColor="#666"
               value={deleteConfirmText}
@@ -375,44 +215,31 @@ export default function SettingsScreen() {
               autoCorrect={false}
             />
 
-            <View style={styles.deleteModalButtons}>
+            <View style={styles.modalButtons}>
               <TouchableOpacity
-                style={styles.deleteModalCancelButton}
+                style={styles.modalCancelButton}
                 onPress={() => {
                   setShowDeleteModal(false);
                   setDeleteConfirmText('');
                 }}
               >
-                <Text style={styles.deleteModalCancelText}>Annuler</Text>
+                <Text style={styles.modalCancelText}>Annuler</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={[
-                  styles.deleteModalConfirmButton,
-                  deleteConfirmText.toLowerCase() !== 'oui' && styles.deleteModalConfirmButtonDisabled
+                  styles.modalConfirmButton,
+                  deleteConfirmText.toLowerCase() !== 'oui' && styles.modalConfirmButtonDisabled
                 ]}
                 onPress={confirmDeleteAccount}
                 disabled={deleteConfirmText.toLowerCase() !== 'oui'}
               >
-                <Text style={styles.deleteModalConfirmText}>Supprimer définitivement</Text>
+                <Text style={styles.modalConfirmText}>Supprimer définitivement</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
-
-      {/* Subscription Modal */}
-      <SubscriptionModal
-        visible={showSubscription}
-        onClose={() => setShowSubscription(false)}
-        onSuccess={async () => {
-          const response = await axios.get(`${BACKEND_URL}/api/auth/me`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          updateUser(response.data);
-        }}
-        token={token!}
-      />
     </ScrollView>
   );
 }
@@ -516,72 +343,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginVertical: 32,
   },
-  subscriptionInfo: {
-    padding: 16,
-  },
-  subscriptionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  subscriptionDetails: {
-    marginLeft: 16,
-    flex: 1,
-  },
-  subscriptionStatus: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#fff',
-    marginBottom: 4,
-  },
-  subscriptionDescription: {
-    fontSize: 13,
-    color: '#999',
-  },
-  premiumFeatures: {
-    paddingTop: 16,
-  },
-  featureRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  featureText: {
-    fontSize: 14,
-    color: '#fff',
-    marginLeft: 12,
-  },
-  subscribeButton: {
-    backgroundColor: '#EF4444',
-    marginHorizontal: 24,
-    marginTop: 16,
-    padding: 16,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subscribeButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  cancelButton: {
-    backgroundColor: '#1a1a1a',
-    marginHorizontal: 24,
-    marginTop: 16,
-    padding: 16,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#EF4444',
-  },
-  cancelButtonText: {
-    color: '#EF4444',
-    fontSize: 16,
-    fontWeight: '600',
-  },
   deleteButton: {
     backgroundColor: '#1a1a1a',
     marginHorizontal: 24,
@@ -600,14 +361,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  deleteModalOverlay: {
+  modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.9)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
   },
-  deleteModalContent: {
+  modalContent: {
     backgroundColor: '#1a1a1a',
     borderRadius: 16,
     padding: 24,
@@ -616,27 +377,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EF4444',
   },
-  deleteModalHeader: {
+  modalHeader: {
     alignItems: 'center',
     marginBottom: 24,
   },
-  deleteModalTitle: {
+  modalTitle: {
     fontSize: 24,
     fontWeight: 'bold',
     color: '#fff',
     marginTop: 16,
   },
-  deleteModalText: {
+  modalText: {
     fontSize: 16,
     color: '#999',
     marginBottom: 24,
     lineHeight: 24,
   },
-  deleteModalBold: {
+  modalBold: {
     color: '#EF4444',
     fontWeight: 'bold',
   },
-  deleteModalInput: {
+  modalInput: {
     backgroundColor: '#0c0c0c',
     borderRadius: 8,
     padding: 16,
@@ -646,33 +407,33 @@ const styles = StyleSheet.create({
     borderColor: '#333',
     marginBottom: 24,
   },
-  deleteModalButtons: {
+  modalButtons: {
     flexDirection: 'row',
     gap: 12,
   },
-  deleteModalCancelButton: {
+  modalCancelButton: {
     flex: 1,
     backgroundColor: '#333',
     padding: 16,
     borderRadius: 8,
     alignItems: 'center',
   },
-  deleteModalCancelText: {
+  modalCancelText: {
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
   },
-  deleteModalConfirmButton: {
+  modalConfirmButton: {
     flex: 1,
     backgroundColor: '#EF4444',
     padding: 16,
     borderRadius: 8,
     alignItems: 'center',
   },
-  deleteModalConfirmButtonDisabled: {
+  modalConfirmButtonDisabled: {
     opacity: 0.4,
   },
-  deleteModalConfirmText: {
+  modalConfirmText: {
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
