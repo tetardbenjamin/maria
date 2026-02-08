@@ -14,7 +14,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import axios from 'axios';
-import SubscriptionModal from '../subscription/SubscriptionModal';
 
 const BACKEND_URL = Constants.expoConfig?.extra?.EXPO_PUBLIC_BACKEND_URL || process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -30,20 +29,18 @@ interface HabitWithCompletion extends Habit {
 }
 
 export default function HabitsScreen() {
-  const { user, token, updateUser } = useAuth();
+  const { token } = useAuth();
   const [habits, setHabits] = useState<HabitWithCompletion[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [habitName, setHabitName] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [showSubscription, setShowSubscription] = useState(false);
   const [currentDate, setCurrentDate] = useState(new Date().toISOString().split('T')[0]);
   const [showDeleteHabitModal, setShowDeleteHabitModal] = useState(false);
   const [habitToDelete, setHabitToDelete] = useState<Habit | null>(null);
   
   const today = currentDate;
-  const maxHabits = user?.is_subscribed ? 30 : 10;
 
   useEffect(() => {
     loadHabits();
@@ -55,12 +52,11 @@ export default function HabitsScreen() {
         console.log('New day detected! Date changed from', currentDate, 'to', newDate);
         setCurrentDate(newDate);
       }
-    }, 60000); // Vérifier toutes les minutes
+    }, 60000);
     
     return () => clearInterval(checkDayChange);
   }, []);
 
-  // Recharger les habitudes quand la date change
   useEffect(() => {
     if (currentDate) {
       loadHabits();
@@ -106,7 +102,6 @@ export default function HabitsScreen() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      // Update local state
       setHabits(prev =>
         prev.map(h =>
           h.habit_id === habitId ? { ...h, completed: !h.completed } : h
@@ -119,17 +114,6 @@ export default function HabitsScreen() {
   };
 
   const openCreateModal = () => {
-    // Vérifier la limite d'habitudes
-    if (habits.length >= maxHabits) {
-      if (!user?.is_subscribed) {
-        // Afficher la modal d'abonnement
-        setShowSubscription(true);
-      } else {
-        Alert.alert('Limite atteinte', `Vous avez atteint la limite de ${maxHabits} habitudes.`);
-      }
-      return;
-    }
-    
     setEditingHabit(null);
     setHabitName('');
     setModalVisible(true);
@@ -150,14 +134,12 @@ export default function HabitsScreen() {
     setSubmitting(true);
     try {
       if (editingHabit) {
-        // Update
         await axios.put(
           `${BACKEND_URL}/api/habits/${editingHabit.habit_id}`,
           { name: habitName },
           { headers: { Authorization: `Bearer ${token}` } }
         );
       } else {
-        // Create
         await axios.post(
           `${BACKEND_URL}/api/habits`,
           { name: habitName },
@@ -175,7 +157,6 @@ export default function HabitsScreen() {
   };
 
   const deleteHabit = (habit: Habit) => {
-    console.log('deleteHabit called for:', habit.name);
     setHabitToDelete(habit);
     setShowDeleteHabitModal(true);
   };
@@ -183,12 +164,10 @@ export default function HabitsScreen() {
   const confirmDeleteHabit = async () => {
     if (!habitToDelete) return;
     
-    console.log('Confirming delete for:', habitToDelete.name);
     try {
       await axios.delete(`${BACKEND_URL}/api/habits/${habitToDelete.habit_id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      console.log('Habit deleted successfully');
       setShowDeleteHabitModal(false);
       setHabitToDelete(null);
       loadHabits();
@@ -214,29 +193,12 @@ export default function HabitsScreen() {
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>Mes Habitudes</Text>
-          <Text style={styles.limitText}>
-            {habits.length}/{maxHabits} habitudes {!user?.is_subscribed && '(max gratuit: 10)'}
-          </Text>
+          <Text style={styles.limitText}>{habits.length} habitudes</Text>
         </View>
-        <TouchableOpacity 
-          style={[styles.addButton, habits.length >= maxHabits && styles.addButtonDisabled]} 
-          onPress={openCreateModal}
-        >
+        <TouchableOpacity style={styles.addButton} onPress={openCreateModal}>
           <Ionicons name="add" size={24} color="#fff" />
         </TouchableOpacity>
       </View>
-
-      {!user?.is_subscribed && habits.length >= 8 && (
-        <View style={styles.warningCard}>
-          <Ionicons name="warning" size={20} color="#EF4444" />
-          <Text style={styles.warningText}>
-            Limite proche ! Passez Premium pour avoir jusqu'à 30 habitudes 🗿
-          </Text>
-          <TouchableOpacity onPress={() => setShowSubscription(true)}>
-            <Text style={styles.warningLink}>Voir Premium</Text>
-          </TouchableOpacity>
-        </View>
-      )}
 
       <View style={styles.progressCard}>
         <Text style={styles.progressTitle}>Progression du jour</Text>
@@ -366,7 +328,6 @@ export default function HabitsScreen() {
               <TouchableOpacity
                 style={styles.deleteHabitModalCancelButton}
                 onPress={() => {
-                  console.log('Cancel delete habit');
                   setShowDeleteHabitModal(false);
                   setHabitToDelete(null);
                 }}
@@ -384,20 +345,6 @@ export default function HabitsScreen() {
           </View>
         </View>
       </Modal>
-
-      {/* Subscription Modal */}
-      <SubscriptionModal
-        visible={showSubscription}
-        onClose={() => setShowSubscription(false)}
-        onSuccess={async () => {
-          const response = await axios.get(`${BACKEND_URL}/api/auth/me`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          updateUser(response.data);
-          loadHabits();
-        }}
-        token={token!}
-      />
     </View>
   );
 }
@@ -586,32 +533,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#999',
     marginTop: 4,
-  },
-  addButtonDisabled: {
-    opacity: 0.5,
-  },
-  warningCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1a1a1a',
-    marginHorizontal: 24,
-    marginBottom: 16,
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#EF4444',
-  },
-  warningText: {
-    flex: 1,
-    fontSize: 13,
-    color: '#fff',
-    marginLeft: 12,
-  },
-  warningLink: {
-    fontSize: 13,
-    color: '#EF4444',
-    fontWeight: '600',
-    marginLeft: 8,
   },
   deleteHabitModalContent: {
     backgroundColor: '#1a1a1a',
