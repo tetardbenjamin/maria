@@ -311,36 +311,57 @@ async def update_profile(user_update: UserUpdate, current_user: User = Depends(r
 
 @api_router.get("/users/search")
 async def search_users(q: str, current_user: User = Depends(require_auth)):
-    """Search users by name"""
+    """Search users by name - Optimized with batch queries"""
     users = await db.users.find(
         {"name": {"$regex": q, "$options": "i"}},
-        {"_id": 0}
+        {"_id": 0, "password_hash": 0, "google_id": 0}
     ).limit(20).to_list(20)
     
-    # Check if current user follows each user
+    # Filter out current user and get user IDs
+    user_ids = [u["user_id"] for u in users if u["user_id"] != current_user.user_id]
+    
+    if not user_ids:
+        return []
+    
+    # Batch query: Get all follow relationships in one query
+    follow_data = await db.follows.find({
+        "$or": [
+            {"follower_id": current_user.user_id, "following_id": {"$in": user_ids}},
+            {"following_id": {"$in": user_ids}},
+            {"follower_id": {"$in": user_ids}}
+        ]
+    }, {"_id": 0}).to_list(1000)
+    
+    # Process follow data in memory
+    following_set = set()  # Users that current_user follows
+    followers_count = {}   # Count of followers for each user
+    following_count = {}   # Count of following for each user
+    
+    for f in follow_data:
+        if f["follower_id"] == current_user.user_id and f["following_id"] in user_ids:
+            following_set.add(f["following_id"])
+        if f["following_id"] in user_ids:
+            followers_count[f["following_id"]] = followers_count.get(f["following_id"], 0) + 1
+        if f["follower_id"] in user_ids:
+            following_count[f["follower_id"]] = following_count.get(f["follower_id"], 0) + 1
+    
+    # Build result
     result = []
     for user_doc in users:
         if user_doc["user_id"] == current_user.user_id:
-            continue  # Skip self
-        
-        is_following = await db.follows.find_one({
-            "follower_id": current_user.user_id,
-            "following_id": user_doc["user_id"]
-        }) is not None
-        
-        followers_count = await db.follows.count_documents({"following_id": user_doc["user_id"]})
-        following_count = await db.follows.count_documents({"follower_id": user_doc["user_id"]})
+            continue
         
         result.append({
             "user_id": user_doc["user_id"],
             "name": user_doc["name"],
             "bio": user_doc.get("bio"),
             "profile_image": user_doc.get("profile_image"),
-            "score": user_doc["score"],
+            "score": user_doc.get("score", 0),
+            "badge_level": user_doc.get("badge_level", 0),
             "is_subscribed": user_doc.get("is_subscribed", False),
-            "is_following": is_following,
-            "followers_count": followers_count,
-            "following_count": following_count
+            "is_following": user_doc["user_id"] in following_set,
+            "followers_count": followers_count.get(user_doc["user_id"], 0),
+            "following_count": following_count.get(user_doc["user_id"], 0)
         })
     
     return result
