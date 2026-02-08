@@ -17,7 +17,6 @@ import Constants from 'expo-constants';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
 import QRCode from 'react-native-qrcode-svg';
-import SubscriptionModal from '../subscription/SubscriptionModal';
 
 const BACKEND_URL = Constants.expoConfig?.extra?.EXPO_PUBLIC_BACKEND_URL || process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -33,7 +32,6 @@ export default function ProfileScreen() {
   const [following, setFollowing] = useState<any[]>([]);
   const [showFollowersModal, setShowFollowersModal] = useState(false);
   const [showFollowingModal, setShowFollowingModal] = useState(false);
-  const [showSubscription, setShowSubscription] = useState(false);
 
   useEffect(() => {
     loadFollowData();
@@ -132,33 +130,13 @@ export default function ProfileScreen() {
           )}
         </TouchableOpacity>
 
-        <Text style={styles.userName}>
-          {user?.name} {user?.is_subscribed && '🗿'}
-        </Text>
+        <Text style={styles.userName}>{user?.name}</Text>
 
         <View style={styles.scoreContainer}>
           <Ionicons name="flame" size={32} color="#EF4444" />
-          <Text style={styles.scoreValue}>
-            {(user?.score || 0) * (user?.is_subscribed ? 2 : 1)}
-          </Text>
+          <Text style={styles.scoreValue}>{user?.score || 0}</Text>
           <Text style={styles.scoreLabel}>Points</Text>
         </View>
-
-        {!user?.is_subscribed && (
-          <TouchableOpacity
-            style={styles.premiumButton}
-            onPress={() => setShowSubscription(true)}
-          >
-            <Ionicons name="diamond" size={20} color="#fff" style={{ marginRight: 8 }} />
-            <Text style={styles.premiumButtonText}>Passer Premium 🗿</Text>
-          </TouchableOpacity>
-        )}
-
-        {user?.is_subscribed && (
-          <View style={styles.premiumBadge}>
-            <Text style={styles.premiumBadgeText}>Premium 🗿</Text>
-          </View>
-        )}
       </View>
 
       <View style={styles.statsRow}>
@@ -356,19 +334,6 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Modal>
-
-      {/* Subscription Modal */}
-      <SubscriptionModal
-        visible={showSubscription}
-        onClose={() => setShowSubscription(false)}
-        onSuccess={async () => {
-          const response = await axios.get(`${BACKEND_URL}/api/auth/me`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          updateUser(response.data);
-        }}
-        token={token!}
-      />
     </ScrollView>
   );
 }
@@ -640,34 +605,5 @@ const styles = StyleSheet.create({
     color: '#666',
     textAlign: 'center',
     padding: 32,
-  },
-  premiumButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#EF4444',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 24,
-    marginTop: 16,
-  },
-  premiumButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  premiumBadge: {
-    backgroundColor: '#1a1a1a',
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: '#EF4444',
-    marginTop: 16,
-  },
-  premiumBadgeText: {
-    color: '#EF4444',
-    fontSize: 14,
-    fontWeight: '600',
   },
 });
